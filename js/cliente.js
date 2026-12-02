@@ -1,22 +1,22 @@
 // App do cliente (celular): catálogo, carrinho, pedido, acompanhamento e assinatura.
-import { db, novoId } from './db.js?v=0.4.1';
-import { CONFIG } from './config.js?v=0.4.1';
+import { db, novoId } from './db.js?v=0.4.2';
+import { CONFIG } from './config.js?v=0.4.2';
 import {
   ACOUGUES, CATEGORIAS, PRODUTOS, PLANOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
   EMPRESA, acougue, produto, plano, frequencia, notaAcougue, temperaturaEntrega, substituto,
   PRAZOS, prazo, precoAssinatura, calcularChurrasco,
-} from './catalogo.js?v=0.4.1';
+} from './catalogo.js?v=0.4.2';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, minutosDeEntrega, MOTIVOS, estrelas, htmlAvaliacao,
-} from './regras.js?v=0.4.1';
+} from './regras.js?v=0.4.2';
 import {
   esc, dinheiro, hora, iniciarTema, atualizarBotoesTema, toast, confirmar, vigiarErros, manterTelaAcesa,
-} from './ui.js?v=0.4.1';
-import { htmlTimeline } from './timeline.js?v=0.4.1';
-import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.4.1';
-import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.4.1';
-import { ic, pintarIcones } from './icones.js?v=0.4.1';
-import { agora } from './relogio.js?v=0.4.1';
+} from './ui.js?v=0.4.2';
+import { htmlTimeline } from './timeline.js?v=0.4.2';
+import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.4.2';
+import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.4.2';
+import { ic, pintarIcones } from './icones.js?v=0.4.2';
+import { agora } from './relogio.js?v=0.4.2';
 
 vigiarErros();
 iniciarTema();
@@ -541,7 +541,7 @@ function telaPedido(r) {
           <div><span>Entrega</span><span>${dinheiro(p.taxa)}</span></div>
           <div class="total"><span>Total · ${esc(pagNome)}</span><span>${dinheiro(p.total)}</span></div>
         </div>
-        <p class="aviso-demo" style="margin-top:10px">📍 ${esc(p.endereco)}${p.extras?.entrega?.aproximado ? '<br>Não achamos este endereço no mapa: o trajeto mostrado é aproximado.' : ''}</p>
+        <p class="aviso-demo" style="margin-top:10px">📍 ${esc(p.endereco)}${p.extras?.entrega?.local ? `<br>No mapa: ${esc(p.extras.entrega.local)}` : ''}${p.extras?.entrega?.aproximado ? '<br>Não achamos este endereço no mapa: o trajeto mostrado é aproximado.' : ''}</p>
       </div>`,
     depois() {
       mapa = new MapaEntrega(document.getElementById('mapa'), { zoomControl: false });
@@ -1052,7 +1052,7 @@ async function finalizar(botao) {
   let pedido;
   try {
     const animacao = (async () => { for (let i = 0; i < passos.length - 1; i++) { await esperar(650); marcar(i); } })();
-    // Endereço diferente do padrão: acha o ponto no mapa e a rota pelas ruas (até 5 s) e grava no pedido,
+    // Endereço diferente do padrão: acha o ponto no mapa e a rota pelas ruas (até 7 s) e grava no pedido,
     // para as três telas mostrarem o mesmo caminho. Se não achar, o pedido segue com a rota fixa do açougue.
     const padrao = chaveEndereco(endereco) === chaveEndereco(CLIENTE_PADRAO.endereco);
     const entrega = padrao ? null : await prepararEntrega(endereco, a.pos);

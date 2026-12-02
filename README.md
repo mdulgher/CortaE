@@ -67,8 +67,8 @@ São só referência: o valor final é decisão do grupo.
 - Sem login: o cliente digita o nome na primeira vez.
 - **Mapa da entrega (versão 0.4.0, 2026-12-02):** o motoboy segue as ruas. Para o endereço padrão, as rotas dos três
   açougues estão fixas em `js/catalogo.js` (traçadas uma vez no OSRM), sem depender de serviço na hora. Para outro
-  endereço digitado no carrinho, o app do cliente procura o ponto (Nominatim) e a rota (OSRM), dois serviços públicos
-  do OpenStreetMap, em até 5 s, e grava em `pedido.extras.entrega` (`destino`, `rota`, `km`); as três telas
+  endereço digitado no carrinho, o app do cliente procura o ponto (Nominatim e, se não achar, o Photon, que tolera
+  erro de digitação) e a rota (OSRM), serviços públicos do OpenStreetMap, em até 7 s, e grava em `pedido.extras.entrega` (`destino`, `rota`, `km`); as três telas
   desenham o que está no pedido. Se o endereço não for achado em Santos ou o serviço falhar, vale a rota fixa e o
   pedido mostra "trajeto aproximado". Código em `js/rotas.js` e `js/entrega.js`. O endereço digitado é enviado a
   esses serviços: usar só endereços de demonstração.

@@ -22,22 +22,55 @@ export function chaveEndereco(texto) {
     .replace(/\bsp\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-// Devolve [lat, lng] ou null. Tenta o endereço como foi digitado e, se não achar, só a rua.
+const posValida = (pos) => pos.every(Number.isFinite) && naArea(pos);
+
+// Nominatim: exato. Acha bem o que está escrito certo, mas não perdoa erro de digitação.
+async function buscarNominatim(q, sinal) {
+  const u = new URL('https://nominatim.openstreetmap.org/search');
+  const p = { q, format: 'jsonv2', limit: 1, countrycodes: 'br', bounded: 1,
+    viewbox: `${AREA.oeste},${AREA.norte},${AREA.leste},${AREA.sul}` };
+  Object.entries(p).forEach(([k, v]) => u.searchParams.set(k, v));
+  const x = (await buscarJson(u, sinal))[0];
+  const pos = x && [Number(x.lat), Number(x.lon)];
+  if (!pos || !posValida(pos)) return null;
+  return { pos: pos.map(arred), local: String(x.display_name || '').split(',').slice(0, 2).join(',').trim() };
+}
+
+// Photon: aproximado. Entende "Conelehiro nebiss" como Conselheiro Nébias (o cliente digita no celular).
+async function buscarPhoton(q, sinal) {
+  const u = new URL('https://photon.komoot.io/api/');
+  const p = { q, limit: 1, lat: -23.96, lon: -46.33,
+    bbox: `${AREA.oeste},${AREA.sul},${AREA.leste},${AREA.norte}` };
+  Object.entries(p).forEach(([k, v]) => u.searchParams.set(k, v));
+  const f = (await buscarJson(u, sinal)).features?.[0];
+  const c = f?.geometry?.coordinates;
+  const pos = c && [Number(c[1]), Number(c[0])];
+  if (!pos || !posValida(pos)) return null;
+  const pr = f.properties || {};
+  // Às vezes o achado é um ponto na rua pedida (loja, parada do VLT): mostra a rua e, entre parênteses, o ponto.
+  const ponto = pr.street && pr.name && pr.name !== pr.street ? ` (${String(pr.name).slice(0, 40)})` : '';
+  return { pos: pos.map(arred), local: [`${pr.street || pr.name || ''}${ponto}`, pr.district].filter(Boolean).join(', ') };
+}
+
+// Devolve { pos: [lat, lng], local: 'nome achado' } ou null. Ordem: endereço como foi digitado, só a rua
+// e, por fim, a busca aproximada. Um serviço fora do ar não impede a tentativa seguinte.
 export async function localizarEndereco(endereco, sinal) {
   const texto = String(endereco || '').trim();
   if (texto.length < 4) return null;
   const comCidade = (t) => (/santos/i.test(t) ? t : `${t}, Santos, SP`);
   const soRua = texto.split(/[—–]| - /)[0].replace(/,?\s*\d+\s*$/, '').trim(); // sem bairro e sem número
-  const tentativas = [comCidade(texto)];
-  if (soRua && soRua !== texto) tentativas.push(`${soRua}, Santos, SP`);
-  for (const q of tentativas) {
-    const u = new URL('https://nominatim.openstreetmap.org/search');
-    const p = { q, format: 'jsonv2', limit: 1, countrycodes: 'br', bounded: 1,
-      viewbox: `${AREA.oeste},${AREA.norte},${AREA.leste},${AREA.sul}` };
-    Object.entries(p).forEach(([k, v]) => u.searchParams.set(k, v));
-    const lista = await buscarJson(u, sinal);
-    const pos = lista[0] && [Number(lista[0].lat), Number(lista[0].lon)];
-    if (pos && pos.every(Number.isFinite) && naArea(pos)) return pos.map(arred);
+  const tentativas = [() => buscarNominatim(comCidade(texto), sinal)];
+  if (soRua && soRua !== texto) tentativas.push(() => buscarNominatim(`${soRua}, Santos, SP`, sinal));
+  tentativas.push(() => buscarPhoton(`${texto.replace(/\bsantos\b|\bsp\b/gi, ' ')} Santos`, sinal));
+  if (soRua && soRua !== texto) tentativas.push(() => buscarPhoton(`${soRua} Santos`, sinal));
+  for (const tentar of tentativas) {
+    try {
+      const achado = await tentar();
+      if (achado) return achado;
+    } catch (e) {
+      if (sinal?.aborted) throw e; // acabou o prazo: não adianta tentar o próximo
+      console.warn('Busca de endereço falhou, tentando a próxima:', e?.message || e);
+    }
   }
   return null;
 }
@@ -80,16 +113,18 @@ export async function tracarRota(de, para, sinal) {
 // Junta os dois passos com um prazo total: a pessoa não fica esperando o mapa para concluir o pedido.
 // Devolve { destino, rota, km } pronto para gravar em extras.entrega, ou null (aí vale a rota do catálogo).
 // Achou o endereço mas não a rota: devolve uma reta do açougue ao destino certo (melhor que o destino errado).
-export async function prepararEntrega(endereco, origem, prazoMs = 5000) {
+// "local" é o nome do lugar que o mapa achou, para o cliente conferir (ele pode ter digitado com erro).
+export async function prepararEntrega(endereco, origem, prazoMs = 7000) {
   const ctl = new AbortController();
   const relogio = setTimeout(() => ctl.abort(), prazoMs);
   try {
-    const destino = await localizarEndereco(endereco, ctl.signal);
-    if (!destino) return null;
+    const achado = await localizarEndereco(endereco, ctl.signal);
+    if (!achado) return null;
+    const { pos: destino, local } = achado;
     let caminho = null;
     try { caminho = await tracarRota(origem, destino, ctl.signal); } catch (e) { console.warn('Rota pelas ruas indisponível:', e?.message || e); }
-    if (caminho) return { destino: caminho.rota[caminho.rota.length - 1], rota: caminho.rota, km: caminho.km };
-    return { destino, rota: [origem, destino], km: null };
+    if (caminho) return { destino: caminho.rota[caminho.rota.length - 1], rota: caminho.rota, km: caminho.km, local };
+    return { destino, rota: [origem, destino], km: null, local };
   } catch (e) {
     console.warn('Endereço não localizado no mapa:', e?.message || e);
     return null;
