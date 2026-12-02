@@ -121,9 +121,26 @@ function indoParaLeste(rota, t) {
 export class MapaEntrega {
   constructor(el, { todosAcougues = false, zoomControl = true } = {}) {
     // No celular o mapa não arrasta com um dedo: assim o dedo rola a página até a linha do tempo (a pinça ainda dá zoom).
+    // A roda do mouse em cima do mapa dá zoom só no mapa (pedido do Marcos, para ver as ruas na TV e no notebook).
     this.mapa = L.map(el, {
-      zoomControl, attributionControl: true, scrollWheelZoom: false, dragging: !L.Browser.mobile, zoomSnap: 0.25,
+      zoomControl, attributionControl: true, scrollWheelZoom: true, dragging: !L.Browser.mobile, zoomSnap: 0.25,
+      wheelPxPerZoomLevel: 90,
     });
+    // Botão para voltar ao enquadramento da rota depois de mexer no zoom.
+    const Enquadrar = L.Control.extend({
+      options: { position: 'topright' },
+      onAdd: () => {
+        const b = L.DomUtil.create('button', 'mapa-enquadrar');
+        b.type = 'button';
+        b.title = 'Enquadrar a rota';
+        b.setAttribute('aria-label', 'Enquadrar a rota');
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.2"/></svg>';
+        L.DomEvent.disableClickPropagation(b);
+        L.DomEvent.on(b, 'click', () => this.ajustar());
+        return b;
+      },
+    });
+    this.mapa.addControl(new Enquadrar());
     this.el = el;
     this.base = null;
     this.temaBase = null;

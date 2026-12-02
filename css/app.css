@@ -196,6 +196,12 @@ strong, b { font-weight: 650; }
 .pino-moto span { transition: opacity .6s ease; }
 .pino-moto.pino-chegou span { opacity: 0; }
 .leaflet-container .leaflet-control-attribution { font-size: 10px; opacity: .8; }
+.mapa-enquadrar {
+  width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(74, 28, 20, .25); background: #fff; color: #8a1414;
+  display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(74, 28, 20, .2); padding: 0;
+}
+.mapa-enquadrar svg { width: 20px; height: 20px; }
+.mapa-enquadrar:hover { background: #fcefd2; }
 /* Tema escuro: o OpenStreetMap só tem versão clara, então as imagens do mapa são invertidas (pinos e rota, não). */
 .mapa-escuro .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7); }
 .mapa-escuro.leaflet-container { background: #1d1716; }
