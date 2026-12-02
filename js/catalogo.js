@@ -1,40 +1,46 @@
 // Catálogo fictício da demo. Fica no código (não no banco): só pedidos e assinaturas são compartilhados.
+// As rotas fixas (açougue -> endereço padrão) seguem as ruas de verdade: foram traçadas uma vez no OSRM
+// (2026-12-02) e ficam aqui para a entrega no endereço padrão não depender de serviço nenhum na hora.
+// A posição de cada açougue é o começo da própria rota, para o pino ficar em cima da rua.
 
 export const CLIENTE_PADRAO = {
   endereco: 'Av. Conselheiro Nébias, 500 — Boqueirão, Santos - SP',
-  pos: [-23.9705, -46.3245],
+  pos: [-23.97047, -46.32449],
 };
 
 export const ACOUGUES = [
   {
     id: 'prime', nome: 'Açougue Prime', icone: '🔪', bairro: 'Gonzaga',
-    endereco: 'Rua Marechal Deodoro, 80 — Gonzaga', pos: [-23.9668, -46.3330],
+    endereco: 'Rua Marechal Deodoro, 80 — Gonzaga', pos: [-23.96682, -46.33288],
     nota: 4.9, tempo: '25–35 min', taxa: 6.9, fator: 1.15,
     razao: 'Prime Carnes Nobres Ltda.', cnpj: '12.345.678/0001-90', plano: 'entrega', avaliacoes: 128,
     licenca: 'CEVS 354850-001/2026', inspecao: 'SIF 1234 · frigorífico de origem',
     docs: { alvara: 210, licenca: 95, origem: 300, boaspraticas: 160 },
     desc: 'Cortes premium e dry aged, direto do produtor.',
-    rota: [[-23.9668, -46.3330], [-23.9690, -46.3318], [-23.9712, -46.3300], [-23.9718, -46.3270], [-23.9705, -46.3245]],
+    rota: [[-23.96682, -46.33288], [-23.96717, -46.33311], [-23.96733, -46.33315], [-23.96755, -46.33313], [-23.96775, -46.33293], [-23.96771, -46.3327], [-23.96756, -46.3326], [-23.96746, -46.33246], [-23.96746, -46.33237], [-23.96787, -46.32901], [-23.96805, -46.32883], [-23.96908, -46.32704], [-23.97025, -46.32498], [-23.97047, -46.32449]],
+    km: 1.1,
   },
   {
     id: 'casa', nome: 'Casa da Carne', icone: '🐂', bairro: 'Vila Mathias',
-    endereco: 'Av. Conselheiro Nébias, 120 — Vila Mathias', pos: [-23.9457, -46.3268],
+    endereco: 'Av. Conselheiro Nébias, 120 — Vila Mathias', pos: [-23.94549, -46.32677],
     nota: 4.8, tempo: '30–40 min', taxa: 4.9, fator: 1.0,
     razao: 'Casa da Carne Vila Mathias Comércio de Carnes Ltda.', cnpj: '23.456.789/0001-01', plano: 'entrega', avaliacoes: 342,
     licenca: 'CEVS 354850-002/2026', inspecao: 'SISP 0456 · frigorífico de origem',
     docs: { alvara: 140, licenca: 180, origem: 250, boaspraticas: 75 },
     desc: 'Tradição de bairro, preço justo todo dia.',
-    rota: [[-23.9457, -46.3268], [-23.9500, -46.3262], [-23.9560, -46.3255], [-23.9620, -46.3250], [-23.9670, -46.3247], [-23.9705, -46.3245]],
+    rota: [[-23.94549, -46.32677], [-23.94552, -46.32654], [-23.95458, -46.32773], [-23.95528, -46.32768], [-23.95577, -46.32756], [-23.9562, -46.32752], [-23.95783, -46.32783], [-23.95914, -46.328], [-23.96787, -46.32901], [-23.96805, -46.32883], [-23.96908, -46.32704], [-23.97025, -46.32498], [-23.97047, -46.32449]],
+    km: 3.1,
   },
   {
     id: 'boi', nome: 'Boi Nobre', icone: '🐄', bairro: 'Ponta da Praia',
-    endereco: 'Av. Almirante Saldanha da Gama, 30 — Ponta da Praia', pos: [-23.9847, -46.3006],
+    endereco: 'Av. Almirante Saldanha da Gama, 30 — Ponta da Praia', pos: [-23.9846, -46.30061],
     nota: 4.7, tempo: '35–45 min', taxa: 7.9, fator: 1.08,
     razao: 'Boi Nobre Açougue e Churrascaria Ltda.', cnpj: '34.567.890/0001-12', plano: 'entrega', avaliacoes: 96,
     licenca: 'CEVS 354850-003/2026', inspecao: 'SIM 078 Santos · frigorífico de origem',
     docs: { alvara: 320, licenca: 12, origem: 190, boaspraticas: 230 },
     desc: 'Especialista em churrasco e kits para a família.',
-    rota: [[-23.9847, -46.3006], [-23.9810, -46.3060], [-23.9775, -46.3120], [-23.9745, -46.3180], [-23.9725, -46.3220], [-23.9705, -46.3245]],
+    rota: [[-23.9846, -46.30061], [-23.98466, -46.30187], [-23.98383, -46.30342], [-23.98326, -46.30426], [-23.98243, -46.30506], [-23.98127, -46.30608], [-23.98368, -46.30931], [-23.98305, -46.30987], [-23.9805, -46.3124], [-23.97949, -46.31348], [-23.97684, -46.31686], [-23.97599, -46.31806], [-23.97482, -46.31993], [-23.97438, -46.32068], [-23.97419, -46.32112], [-23.97322, -46.32267], [-23.97282, -46.3234], [-23.97101, -46.32814], [-23.96908, -46.32704], [-23.97025, -46.32498], [-23.97047, -46.32449]],
+    km: 4.1,
   },
 ];
 

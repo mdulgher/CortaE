@@ -65,6 +65,15 @@ São só referência: o valor final é decisão do grupo.
   O banco guarda pedidos (com `extras`: avaliação, chat, reclamação, estorno), assinaturas, cortes esgotados e cadastros de parceiros.
 - Regras comuns às telas (prazo de aceite, estorno, estrelas) ficam em `js/regras.js`; estilos das peças novas, em `css/blueprint.css`.
 - Sem login: o cliente digita o nome na primeira vez.
+- **Mapa da entrega (versão 0.4.0, 2026-12-02):** o motoboy segue as ruas. Para o endereço padrão, as rotas dos três
+  açougues estão fixas em `js/catalogo.js` (traçadas uma vez no OSRM), sem depender de serviço na hora. Para outro
+  endereço digitado no carrinho, o app do cliente procura o ponto (Nominatim) e a rota (OSRM), dois serviços públicos
+  do OpenStreetMap, em até 5 s, e grava em `pedido.extras.entrega` (`destino`, `rota`, `km`); as três telas
+  desenham o que está no pedido. Se o endereço não for achado em Santos ou o serviço falhar, vale a rota fixa e o
+  pedido mostra "trajeto aproximado". Código em `js/rotas.js` e `js/entrega.js`. O endereço digitado é enviado a
+  esses serviços: usar só endereços de demonstração.
+- **Ícones da tela de início:** cada tela tem o seu (`img/icone-180.png` no app do cliente, `icone-acougue-180.png`
+  no painel e `icone-monitor-180.png` no monitor), para não confundir depois de "Adicionar à Tela de Início".
 
 ## Rodar no computador
 

@@ -1,12 +1,12 @@
 // Monitor da TV: mostra ao vivo o pedido que está andando, o motoboy no mapa e os números do dia.
-import { db } from './db.js?v=0.3.2';
-import { STATUS, ACOUGUES, acougue, plano, prazo, produto, notaAcougue, temperaturaEntrega } from './catalogo.js?v=0.3.2';
-import { aceiteAtrasado, estornoDe, estrelas } from './regras.js?v=0.3.2';
-import { esc, dinheiro, hora, iniciarTema, vigiarErros, toast, manterTelaAcesa } from './ui.js?v=0.3.2';
-import { htmlTimeline } from './timeline.js?v=0.3.2';
-import { MapaEntrega, progressoEntrega, segundosRestantes, concluirEntregasVencidas } from './entrega.js?v=0.3.2';
-import { ic, pintarIcones } from './icones.js?v=0.3.2';
-import { agora } from './relogio.js?v=0.3.2';
+import { db } from './db.js?v=0.4.0';
+import { STATUS, ACOUGUES, acougue, plano, prazo, produto, notaAcougue, temperaturaEntrega } from './catalogo.js?v=0.4.0';
+import { aceiteAtrasado, estornoDe, estrelas } from './regras.js?v=0.4.0';
+import { esc, dinheiro, hora, iniciarTema, vigiarErros, toast, manterTelaAcesa } from './ui.js?v=0.4.0';
+import { htmlTimeline } from './timeline.js?v=0.4.0';
+import { MapaEntrega, progressoEntrega, segundosRestantes, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.4.0';
+import { ic, pintarIcones } from './icones.js?v=0.4.0';
+import { agora } from './relogio.js?v=0.4.0';
 
 vigiarErros();
 iniciarTema();
@@ -64,7 +64,7 @@ function renderKpis() {
 
 function htmlContagem(p) {
   if (p.status !== 'saiu') return '';
-  return `<div class="contagem"><span>${ic('moto')} Motoboy a caminho</span><span>${segundosRestantes(p)}s</span></div>
+  return `<div class="contagem"><span>${ic('moto')} Motoboy a caminho${kmDoPedido(p) ? ` · ${textoKm(kmDoPedido(p))} pelas ruas` : ''}</span><span>${segundosRestantes(p)}s</span></div>
     <div class="barra"><i style="width:${Math.round(progressoEntrega(p) * 100)}%"></i></div>`;
 }
 

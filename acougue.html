@@ -6,14 +6,19 @@
   <script>try { var t = localStorage.getItem('cortae.tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
+  <!-- Ícone e nome próprios ao "Adicionar à Tela de Início", para não confundir com o app do cliente -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Açougue">
+  <link rel="apple-touch-icon" href="img/icone-acougue-180.png">
   <title>CortaÊ Parceiros</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔪</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Figtree:wght@400;500;600;650;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=0.3.2">
-  <link rel="stylesheet" href="css/painel.css?v=0.3.2">
-  <link rel="stylesheet" href="css/blueprint.css?v=0.3.2">
+  <link rel="stylesheet" href="css/app.css?v=0.4.0">
+  <link rel="stylesheet" href="css/painel.css?v=0.4.0">
+  <link rel="stylesheet" href="css/blueprint.css?v=0.4.0">
 </head>
 <body>
   <header class="barra-topo">
@@ -48,6 +53,6 @@
   <section id="estoque" class="assin-lista oculto" data-secao="estoque"></section>
   <section id="repasse" class="assin-lista oculto" data-secao="repasse"></section>
   <section id="documentos" class="assin-lista oculto" data-secao="documentos"></section>
-  <script type="module" src="js/acougue.js?v=0.3.2"></script>
+  <script type="module" src="js/acougue.js?v=0.4.0"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Utilitários de tela compartilhados pelas três páginas.
-import { ic } from './icones.js?v=0.3.2';
-import { agora } from './relogio.js?v=0.3.2';
+import { ic } from './icones.js?v=0.4.0';
+import { agora } from './relogio.js?v=0.4.0';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

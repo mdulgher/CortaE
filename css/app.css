@@ -190,6 +190,15 @@ strong, b { font-weight: 650; }
 .pino-casa span { border-color: #2f8f5b; }
 .pino-moto span { border-color: #f2b53a; background: #fff8e6; font-size: 23px; animation: pulsa 1.2s ease-in-out infinite; }
 @keyframes pulsa { 50% { transform: scale(1.1); } }
+/* A moto do emoji olha para a esquerda: espelhada quando a rua segue para a direita. Some ao chegar, para a casa aparecer. */
+.pino-moto.pino-leste span { animation-name: pulsa-leste; }
+@keyframes pulsa-leste { 0%, 100% { transform: scaleX(-1); } 50% { transform: scale(-1.1, 1.1); } }
+.pino-moto span { transition: opacity .6s ease; }
+.pino-moto.pino-chegou span { opacity: 0; }
+.leaflet-container .leaflet-control-attribution { font-size: 10px; opacity: .8; }
+/* Tema escuro: o OpenStreetMap só tem versão clara, então as imagens do mapa são invertidas (pinos e rota, não). */
+.mapa-escuro .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7); }
+.mapa-escuro.leaflet-container { background: #1d1716; }
 .leaflet-container { font-family: inherit; background: var(--papel); }
 
 /* Nome ou endereço digitado sem espaço não pode empurrar a tela para o lado */
