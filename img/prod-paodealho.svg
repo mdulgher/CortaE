@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="rotate(-18 32 32)">
+    <rect x="5" y="19" width="54" height="25" rx="12.500" fill="#c8843a" stroke="#9a5f22" stroke-width="2"/>
+    <path d="M12 25c3-3 8-3.500 11-3.500" fill="none" stroke="#e7b06a" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+    <path d="M17 21v21M27 20v23M37 20v23M47 21v21" stroke="#9a5f22" stroke-width="5" stroke-linecap="round"/>
+    <path d="M17 22v19M27 21.500v20M37 21.500v20M47 22v19" stroke="#fff3c9" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#4f9a3a"><circle cx="17" cy="27" r="1.100"/><circle cx="17" cy="36" r="1"/><circle cx="27" cy="31" r="1.100"/><circle cx="27" cy="39" r="1"/><circle cx="37" cy="26" r="1"/><circle cx="37" cy="35" r="1.100"/><circle cx="47" cy="30" r="1"/><circle cx="47" cy="38" r="1.100"/></g>
+  </g>
+  <g transform="translate(49 49)">
+    <path d="M0-10c-1 3.500-8 5.500-8 11a8 8 0 0 0 16 0c0-5.500-7-7.500-8-11z" fill="#fbf6ea" stroke="#cdbf9c" stroke-width="1.500" stroke-linejoin="round"/>
+    <path d="M0-7c0 4-2.500 9-2.500 14M0-7c0 4 2.500 9 2.500 14" fill="none" stroke="#cdbf9c" stroke-width="1.200" stroke-linecap="round"/>
+  </g>
+</svg>

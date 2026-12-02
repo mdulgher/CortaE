@@ -1,12 +1,12 @@
 // Monitor da TV: mostra ao vivo o pedido que está andando, o motoboy no mapa e os números do dia.
-import { db } from './db.js?v=0.4.2';
-import { STATUS, ACOUGUES, acougue, plano, prazo, produto, notaAcougue, temperaturaEntrega } from './catalogo.js?v=0.4.2';
-import { aceiteAtrasado, estornoDe, estrelas } from './regras.js?v=0.4.2';
-import { esc, dinheiro, hora, iniciarTema, vigiarErros, toast, manterTelaAcesa } from './ui.js?v=0.4.2';
-import { htmlTimeline } from './timeline.js?v=0.4.2';
-import { MapaEntrega, progressoEntrega, segundosRestantes, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.4.2';
-import { ic, pintarIcones } from './icones.js?v=0.4.2';
-import { agora } from './relogio.js?v=0.4.2';
+import { db } from './db.js?v=0.4.3';
+import { STATUS, ACOUGUES, acougue, plano, prazo, produto, notaAcougue, temperaturaEntrega } from './catalogo.js?v=0.4.3';
+import { aceiteAtrasado, estornoDe, estrelas } from './regras.js?v=0.4.3';
+import { esc, dinheiro, hora, iniciarTema, vigiarErros, toast, manterTelaAcesa } from './ui.js?v=0.4.3';
+import { htmlTimeline } from './timeline.js?v=0.4.3';
+import { MapaEntrega, progressoEntrega, segundosRestantes, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.4.3';
+import { ic, pintarIcones } from './icones.js?v=0.4.3';
+import { agora } from './relogio.js?v=0.4.3';
 
 vigiarErros();
 iniciarTema();

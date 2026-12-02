@@ -72,6 +72,13 @@ São só referência: o valor final é decisão do grupo.
   desenham o que está no pedido. Se o endereço não for achado em Santos ou o serviço falhar, vale a rota fixa e o
   pedido mostra "trajeto aproximado". Código em `js/rotas.js` e `js/entrega.js`. O endereço digitado é enviado a
   esses serviços: usar só endereços de demonstração.
+- **Endereço em etapas (versão 0.4.3):** no carrinho, na tela de boas-vindas e em Minha Conta, um campo só aceita
+  CEP **ou** nome da rua. O CEP vai ao ViaCEP e preenche a rua (CEP de fora de Santos é recusado); o nome da rua
+  mostra sugestões de ruas de Santos (Photon, tolera erro de digitação). Escolhida a rua, o app pede número e
+  complemento. Se os serviços falharem, "Usar como digitei" aceita texto livre. Código em `js/endereco.js`; o
+  endereço montado fica num campo oculto com o mesmo id de antes (`endereco`, `c-end`, `bv-end`).
+- **Desenhos dos Outros Produtos:** carvão, sal grosso, pão de alho e farofa têm desenho próprio (`img/prod-*.svg`,
+  campo `img` em `js/catalogo.js`), usado no app do cliente; painel e TV usam o emoji do produto.
 - **Ícones da tela de início:** cada tela tem o seu (`img/icone-180.png` no app do cliente, `icone-acougue-180.png`
   no painel e `icone-monitor-180.png` no monitor), para não confundir depois de "Adicionar à Tela de Início".
 

@@ -58,7 +58,8 @@ export async function localizarEndereco(endereco, sinal) {
   const texto = String(endereco || '').trim();
   if (texto.length < 4) return null;
   const comCidade = (t) => (/santos/i.test(t) ? t : `${t}, Santos, SP`);
-  const soRua = texto.split(/[—–]| - /)[0].replace(/,?\s*\d+\s*$/, '').trim(); // sem bairro e sem número
+  // Só a rua: sem bairro, sem número e sem complemento ("Rua X, 123, apto 4 — Bairro" vira "Rua X").
+  const soRua = texto.split(/[—–]| - /)[0].split(',')[0].replace(/\s+\d+\s*$/, '').trim();
   const tentativas = [() => buscarNominatim(comCidade(texto), sinal)];
   if (soRua && soRua !== texto) tentativas.push(() => buscarNominatim(`${soRua}, Santos, SP`, sinal));
   tentativas.push(() => buscarPhoton(`${texto.replace(/\bsantos\b|\bsp\b/gi, ' ')} Santos`, sinal));
@@ -114,11 +115,14 @@ export async function tracarRota(de, para, sinal) {
 // Devolve { destino, rota, km } pronto para gravar em extras.entrega, ou null (aí vale a rota do catálogo).
 // Achou o endereço mas não a rota: devolve uma reta do açougue ao destino certo (melhor que o destino errado).
 // "local" é o nome do lugar que o mapa achou, para o cliente conferir (ele pode ter digitado com erro).
-export async function prepararEntrega(endereco, origem, prazoMs = 7000) {
+// "posConhecida": ponto já achado quando a pessoa escolheu a rua na lista (js/endereco.js); pula a busca.
+export async function prepararEntrega(endereco, origem, prazoMs = 7000, posConhecida = null) {
   const ctl = new AbortController();
   const relogio = setTimeout(() => ctl.abort(), prazoMs);
   try {
-    const achado = await localizarEndereco(endereco, ctl.signal);
+    const achado = posConhecida
+      ? { pos: posConhecida, local: String(endereco).split(/\s*[—–]\s*/)[0].split(',')[0].trim() }
+      : await localizarEndereco(endereco, ctl.signal);
     if (!achado) return null;
     const { pos: destino, local } = achado;
     let caminho = null;

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M17 8h30l2 5-2 4 2 33a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4l2-33-2-4z" fill="#eaf3fb" stroke="#bcd3e8" stroke-width="1.500"/>
+  <path d="M17 8h30l2 5H15z" fill="#bcd3e8"/>
+  <path d="M16.200 18h31.600l1 12H15.200z" fill="#2f6fb3"/>
+  <text x="32" y="27.500" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="8.500" fill="#fff" letter-spacing=".6">SAL</text>
+  <g fill="#fff" stroke="#8fb0cf" stroke-width="1.200" stroke-linejoin="round">
+    <path d="M22 37l4-2 4 2v4l-4 2-4-2z"/><path d="M34 40l4-2 4 2v4l-4 2-4-2z"/><path d="M26 46l3-1.500 3 1.500v3l-3 1.500-3-1.500z"/>
+  </g>
+  <g fill="#fff" stroke="#8fb0cf" stroke-width="1.100" stroke-linejoin="round">
+    <path d="M4 55l3.500-1.800 3.500 1.800v3.500l-3.500 1.800-3.500-1.800z"/><path d="M52 54l4-2 4 2v4l-4 2-4-2z"/><path d="M13 59.500l2-1 2 1v2l-2 1-2-1z"/>
+  </g>
+</svg>

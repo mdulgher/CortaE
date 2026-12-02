@@ -1,22 +1,23 @@
 // App do cliente (celular): catálogo, carrinho, pedido, acompanhamento e assinatura.
-import { db, novoId } from './db.js?v=0.4.2';
-import { CONFIG } from './config.js?v=0.4.2';
+import { db, novoId } from './db.js?v=0.4.3';
+import { CONFIG } from './config.js?v=0.4.3';
 import {
   ACOUGUES, CATEGORIAS, PRODUTOS, PLANOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
   EMPRESA, acougue, produto, plano, frequencia, notaAcougue, temperaturaEntrega, substituto,
   PRAZOS, prazo, precoAssinatura, calcularChurrasco,
-} from './catalogo.js?v=0.4.2';
+} from './catalogo.js?v=0.4.3';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, minutosDeEntrega, MOTIVOS, estrelas, htmlAvaliacao,
-} from './regras.js?v=0.4.2';
+} from './regras.js?v=0.4.3';
 import {
   esc, dinheiro, hora, iniciarTema, atualizarBotoesTema, toast, confirmar, vigiarErros, manterTelaAcesa,
-} from './ui.js?v=0.4.2';
-import { htmlTimeline } from './timeline.js?v=0.4.2';
-import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.4.2';
-import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.4.2';
-import { ic, pintarIcones } from './icones.js?v=0.4.2';
-import { agora } from './relogio.js?v=0.4.2';
+} from './ui.js?v=0.4.3';
+import { htmlTimeline } from './timeline.js?v=0.4.3';
+import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.4.3';
+import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.4.3';
+import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.4.3';
+import { ic, pintarIcones } from './icones.js?v=0.4.3';
+import { agora } from './relogio.js?v=0.4.3';
 
 vigiarErros();
 iniciarTema();
@@ -95,6 +96,8 @@ function render() {
 }
 
 // ---------- Topo ----------
+// Desenho próprio do produto (carvão, sal grosso...) ou, sem ele, o emoji da categoria.
+const icoProduto = (p) => (p.img ? `<img src="${p.img}" alt="" loading="lazy">` : p.icone);
 const botaoCarrinho = `<a class="icone-btn" href="#/carrinho" aria-label="Carrinho">${ic('carrinho')}<span class="badge oculto" data-badge></span></a>`;
 
 function topoGrande() {
@@ -154,7 +157,7 @@ function htmlSugestao(id) {
 function cartaoProduto(p, mostrarLoja = false) {
   return `
     <div class="prod ${esgotados.has(p.id) ? 'prod-esgotado' : ''}">
-      <div class="prod-ico cat-${p.cat}">${p.icone}</div>
+      <div class="prod-ico cat-${p.cat}">${icoProduto(p)}</div>
       <div class="prod-info">
         <strong>${esc(p.nome)}</strong>
         <small>${esc(p.peso)}</small>
@@ -256,7 +259,7 @@ function inicio() {
         <div class="destaques">
           ${destaques.map((p) => `
             <div class="dest">
-              <div class="prod-ico cat-${p.cat}">${p.icone}</div>
+              <div class="prod-ico cat-${p.cat}">${icoProduto(p)}</div>
               <strong>${esc(p.nome)}</strong>
               <small>${esc(acougue(p.acougue).nome)}</small>
               <div class="linha"><span class="preco">${dinheiro(p.preco)}</span><span data-ctl="${p.id}">${controle(p.id)}</span></div>
@@ -425,8 +428,8 @@ function telaCarrinho() {
           </div>`;
   }).join('')}
       </div>
-      <div class="cartao"><label class="campo">Entregar em
-        <input id="endereco" maxlength="120" value="${esc(enderecoDigitado ?? (cliente?.endereco || CLIENTE_PADRAO.endereco))}"></label></div>
+      <div class="cartao"><div class="campo">Entregar em
+        ${htmlEndereco('endereco', enderecoDigitado ?? (cliente?.endereco || CLIENTE_PADRAO.endereco))}</div></div>
       <div class="cartao" style="display:grid;gap:10px">
         <h2 class="subtitulo">Pagamento</h2>
         <div class="pagamentos">
@@ -634,7 +637,7 @@ function telaChurrasco() {
         <div class="calc-topo"><span>${c.pessoas} ${c.pessoas === 1 ? 'pessoa' : 'pessoas'}</span><b>${c.kgCarne.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg de carne</b></div>
         ${c.linhas.map((l) => `
           <div class="calc-linha ${l.carne ? '' : 'calc-outro'}">
-            <span class="prod-ico cat-${l.produto?.cat || 'outros'}">${l.produto?.icone || '✖️'}</span>
+            <span class="prod-ico cat-${l.produto?.cat || 'outros'}">${l.produto ? icoProduto(l.produto) : '✖️'}</span>
             <span><strong>${l.produto ? esc(l.produto.nome) : esc(l.trocadoDe)}</strong>
               <small>${l.carne ? '' : `precisa de ${l.precisa} · `}${l.emb}× ${esc((l.produto?.peso || '').toLowerCase())}</small>
               ${l.trocadoDe ? `<small class="calc-troca">${l.produto ? `No lugar de ${esc(l.trocadoDe)}, sem estoque hoje` : 'Sem estoque e sem substituto'}</small>` : ''}</span>
@@ -911,7 +914,7 @@ function conta() {
     html: `
       <div class="cartao" style="display:grid;gap:12px">
         <label class="campo">Nome<input id="c-nome" maxlength="40" value="${esc(cliente?.nome || '')}"></label>
-        <label class="campo">Endereço de entrega<input id="c-end" maxlength="120" value="${esc(cliente?.endereco || '')}"></label>
+        <div class="campo">Endereço de entrega${htmlEndereco('c-end', cliente?.endereco || '')}</div>
         <button class="btn btn-pri" data-acao="salvar-conta">Salvar</button>
       </div>
       <div class="cartao">
@@ -1055,7 +1058,7 @@ async function finalizar(botao) {
     // Endereço diferente do padrão: acha o ponto no mapa e a rota pelas ruas (até 7 s) e grava no pedido,
     // para as três telas mostrarem o mesmo caminho. Se não achar, o pedido segue com a rota fixa do açougue.
     const padrao = chaveEndereco(endereco) === chaveEndereco(CLIENTE_PADRAO.endereco);
-    const entrega = padrao ? null : await prepararEntrega(endereco, a.pos);
+    const entrega = padrao ? null : await prepararEntrega(endereco, a.pos, 7000, pontoDoEndereco(endereco));
     if (entrega) dados.extras = { entrega };
     else if (!padrao) dados.extras = { entrega: { aproximado: true } };
     [pedido] = await Promise.all([api.criarPedido(dados), animacao]);
@@ -1338,7 +1341,7 @@ function boasVindas() {
         <div class="cartao">
           <h2>Bem-vindo(a)! 👋</h2>
           <label class="campo">Como você se chama?<input id="bv-nome" required maxlength="40" placeholder="Seu nome" autocomplete="given-name"></label>
-          <label class="campo">Endereço de entrega<input id="bv-end" maxlength="120" value="${esc(CLIENTE_PADRAO.endereco)}"></label>
+          <div class="campo">Endereço de entrega${htmlEndereco('bv-end', CLIENTE_PADRAO.endereco)}</div>
           <button class="btn btn-pri btn-bloco" type="submit">Começar</button>
         </div>
       </form>`;

@@ -135,6 +135,8 @@ section { display: grid; gap: 12px; min-width: 0; }
   border-radius: 20px; border: 1px solid var(--linha); padding: 10px 12px 10px 10px;
 }
 .prod-ico { width: 60px; height: 60px; border-radius: 16px; display: grid; place-items: center; font-size: 1.8rem; background: var(--papel); }
+.prod-ico img { width: 76%; height: 76%; object-fit: contain; }
+.dest .prod-ico img { width: auto; height: 80%; }
 .cat-bovinos { background: var(--cat-bovinos); }
 .cat-suinos { background: var(--cat-suinos); }
 .cat-aves { background: var(--cat-aves); }
@@ -290,3 +292,19 @@ section { display: grid; gap: 12px; min-width: 0; }
 .chips-rolar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
 .chips-rolar::-webkit-scrollbar { display: none; }
 .chips-rolar .chip { flex: 0 0 auto; }
+
+/* ---------- Campo de endereço em etapas (js/endereco.js) ---------- */
+.end { display: grid; gap: 8px; font-weight: 500; }
+.end-rua { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--papel-2); border: 1px solid var(--linha); }
+.end-rua > span:nth-child(2) { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.end-rua small { color: var(--muted); font-weight: 500; }
+.end-trocar { border: 0; background: none; color: var(--acento); font: inherit; font-weight: 700; padding: 6px 4px; cursor: pointer; }
+.end-linha { display: grid; grid-template-columns: minmax(84px, 30%) 1fr; gap: 8px; }
+.end-busca { display: grid; gap: 6px; }
+.end-sug { list-style: none; margin: 0; padding: 4px; display: grid; gap: 2px; border-radius: 14px; border: 1px solid var(--linha); background: var(--surface); box-shadow: var(--sombra); }
+.end-op { width: 100%; display: grid; text-align: left; gap: 1px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; font: inherit; color: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.end-op:hover, .end-op:focus-visible { background: var(--mostarda-suave); outline: none; }
+.end-op small { color: var(--muted); font-weight: 500; }
+.end-livre b { color: var(--acento); }
+.end-msg { color: var(--muted); font-weight: 500; min-height: 1.2em; }
+.end [hidden] { display: none; }

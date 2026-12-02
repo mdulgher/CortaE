@@ -69,10 +69,10 @@ export const BASE = [
   { b: 'kit-churrasco', nome: 'Kit Churrasco', cat: 'kits', peso: '4 pessoas · picanha, fraldinha, linguiça e pão de alho', preco: 189.9, destaque: true },
   { b: 'kit-semana', nome: 'Kit Semana', cat: 'kits', peso: 'Família · 4 kg de cortes do dia a dia', preco: 159.9 },
   { b: 'kit-fit', nome: 'Kit Fit', cat: 'kits', peso: 'Patinho, frango e lombo · 3 kg', preco: 119.9 },
-  { b: 'carvao', nome: 'Carvão vegetal', cat: 'outros', peso: 'Saco de 5 kg', preco: 29.9 },
-  { b: 'sal', nome: 'Sal grosso', cat: 'outros', peso: 'Pacote de 1 kg', preco: 6.9 },
-  { b: 'paodealho', nome: 'Pão de alho', cat: 'outros', peso: 'Pacote com 5', preco: 16.9 },
-  { b: 'farofa', nome: 'Farofa pronta', cat: 'outros', peso: 'Pacote de 500 g', preco: 12.9 },
+  { b: 'carvao', nome: 'Carvão vegetal', cat: 'outros', peso: 'Saco de 5 kg', preco: 29.9, icone: '🔥', img: 'img/prod-carvao.svg' },
+  { b: 'sal', nome: 'Sal grosso', cat: 'outros', peso: 'Pacote de 1 kg', preco: 6.9, icone: '🧂', img: 'img/prod-sal.svg' },
+  { b: 'paodealho', nome: 'Pão de alho', cat: 'outros', peso: 'Pacote com 5', preco: 16.9, icone: '🥖', img: 'img/prod-paodealho.svg' },
+  { b: 'farofa', nome: 'Farofa pronta', cat: 'outros', peso: 'Pacote de 500 g', preco: 12.9, icone: '🥣', img: 'img/prod-farofa.svg' },
 ];
 
 const arred = (v) => Math.floor(v) + 0.9; // preço sempre terminando em ,90
@@ -85,7 +85,9 @@ export const PRODUTOS = ACOUGUES.flatMap((a) => BASE.map((p) => ({
   peso: p.peso,
   destaque: !!p.destaque,
   preco: Number(arred(p.preco * a.fator).toFixed(2)),
-  icone: CATEGORIAS.find((c) => c.id === p.cat).icone,
+  // Ícone: o do próprio produto, se tiver (Outros Produtos), senão o da categoria. "img" é o desenho usado no app do cliente.
+  icone: p.icone || CATEGORIAS.find((c) => c.id === p.cat).icone,
+  img: p.img || null,
 })));
 
 export const PLANOS = [
