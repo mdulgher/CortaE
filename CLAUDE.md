@@ -1,5 +1,11 @@
 # CortaÊ — contrato curto para a IA
 
+> **PRIMEIRO, ANTES DE QUALQUER PEDIDO — se quem está usando é a Karla (ou qualquer pessoa que não seja o Marcos):**
+> abra `LEIA-ME — Decisões da versão 0.5 para a Karla.md`. Se o campo "Apresentado à Karla em" estiver vazio, **antes de
+> atender o pedido dela**, apresente o arquivo como ele manda: as novidades do app e as 8 escolhas para ela confirmar.
+> Depois preencha o campo com a data. Com a Karla, fale só do funcionamento do app (nada de banco, chaves, GitHub ou
+> código) e não altere arquivos desta pasta além do fim do LEIA-ME. (A sessão do Marcos ignora este aviso.)
+
 - **O que é:** demo do TCC da Karla, descartada depois da apresentação (~2026-12-05). Página web responsiva aberta no
   Safari do celular, mais o painel do açougue e o monitor da TV. Não é app de loja nem produto.
 - **Decisões do dono e histórico:** nota central no cofre, `05 - Projetos Pessoais (Aplicações)/05.09 - CortaE/CortaE.md`
@@ -14,3 +20,6 @@
 - **Repositório:** GitHub **público** `mdulgher/CortaE`, branch `main`, publicado pelo GitHub Pages em https://mdulgher.github.io/CortaE/ a cada push. Commits com o e-mail `noreply` do GitHub (nunca o pessoal). Commit com o porquê. Push só com ordem do Marcos.
 - **Fora de uso, site e banco ficam desligados** (Pages despublicado, Supabase pausado), por decisão do Marcos em 2026-11-21. Religar só a pedido dele e desligar no fim; passos no README, seção "Desligado fora de uso".
 - Responder em português do Brasil.
+- **Decisões da 0.5 com a Karla:** ao abrir a pasta, ler `LEIA-ME — Decisões da versão 0.5 para a Karla.md`. Se a seção
+  "Respostas e pedidos da Karla" tiver algo novo (respostas, pedidos ou dúvidas), mostrar ao Marcos e propor as mudanças; só alterar código com o ok dele.
+  O arquivo fica fora do git (`.git/info/exclude`).
