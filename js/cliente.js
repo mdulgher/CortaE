@@ -1,25 +1,25 @@
 // App do cliente (celular): catálogo, carrinho, pedido, acompanhamento e assinatura.
-import { db, novoId } from './db.js?v=0.5.0';
-import { CONFIG } from './config.js?v=0.5.0';
+import { db, novoId } from './db.js?v=0.5.1';
+import { CONFIG } from './config.js?v=0.5.1';
 import {
   ACOUGUES, CATEGORIAS, PRODUTOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
   EMPRESA, acougue, produto, plano, frequencia, notaAcougue, temperaturaEntrega, substituto,
   precoAssinatura, contaAssinatura, calcularChurrasco, calcularFamilia, FAMILIA, KITS, kit, avulsoDoKit,
-  FRETE, embalagem, kgCarnes, planoParceiro, CUPOM, BRINDE_MESES, brindeDe, PAGAMENTOS, MOTOBOYS_EXEMPLO,
-} from './catalogo.js?v=0.5.0';
+  FRETE, embalagem, kgCarnes, planoParceiro, CUPOM, BRINDE_MESES, brindeDe, ARTE_BRINDE, PAGAMENTOS, MOTOBOYS_EXEMPLO,
+} from './catalogo.js?v=0.5.1';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, minutosDeEntrega, MOTIVOS, estrelas, htmlAvaliacao,
   abrirTicket,
-} from './regras.js?v=0.5.0';
+} from './regras.js?v=0.5.1';
 import {
   esc, dinheiro, hora, iniciarTema, atualizarBotoesTema, toast, confirmar, vigiarErros, manterTelaAcesa,
-} from './ui.js?v=0.5.0';
-import { htmlTimeline } from './timeline.js?v=0.5.0';
-import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.0';
-import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.0';
-import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.0';
-import { ic, pintarIcones } from './icones.js?v=0.5.0';
-import { agora } from './relogio.js?v=0.5.0';
+} from './ui.js?v=0.5.1';
+import { htmlTimeline } from './timeline.js?v=0.5.1';
+import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.1';
+import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.1';
+import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.1';
+import { ic, pintarIcones } from './icones.js?v=0.5.1';
+import { agora } from './relogio.js?v=0.5.1';
 
 vigiarErros();
 iniciarTema();
@@ -105,6 +105,9 @@ function render() {
 // ---------- Topo ----------
 // Desenho próprio do produto (carvão, sal grosso...) ou, sem ele, o emoji da categoria.
 const icoProduto = (p) => (p.img ? `<img src="${p.img}" alt="" loading="lazy">` : p.icone);
+// Artes dos brindes (pasta "Brindes" do Drive): miniaturas que abrem a arte inteira.
+const htmlArtesBrinde = (artes, legendas = []) => `<div class="brinde-artes">${artes.map((a, n) => `
+  <a href="${a.src}" target="_blank" rel="noopener"><img src="${a.src}" alt="${esc(a.alt)}" loading="lazy">${legendas[n] ? `<small>${esc(legendas[n])}</small>` : ''}</a>`).join('')}</div>`;
 const botaoCarrinho = `<a class="icone-btn" href="#/carrinho" aria-label="Carrinho">${ic('carrinho')}<span class="badge oculto" data-badge></span></a>`;
 
 function topoGrande() {
@@ -128,6 +131,7 @@ function topoMini(titulo) {
   return `
     <div class="topo-mini">
       <button class="icone-btn" data-acao="voltar" aria-label="Voltar">${ic('voltar')}</button>
+      <a class="icone-btn" href="#/" aria-label="Início" title="Tela inicial">${ic('casa')}</a>
       <h1>${esc(titulo)}</h1>
       <button class="icone-btn" data-tema-btn></button>
       ${botaoCarrinho}
@@ -869,14 +873,14 @@ function telaAssinatura(r) {
           <div class="linha"><span>Próxima entrega</span><span>${pausada ? '—' : dataBR(ativa.proxima_entrega)}</span></div>
         </div>
         <div class="cartao resumo">${htmlContaAssin(k.b, f.id, ativa.extras?.cupom && !ativa.extras?.cupom_usado_em)}</div>
-        <div class="presente ${b?.status === 'pendente' ? 'presente-pendente' : ''}">
-          <span class="ico">${brinde.icone}</span>
+        <div class="presente com-arte ${b?.status === 'pendente' ? 'presente-pendente' : ''}">
           <span>${b?.status === 'pendente'
             ? `<b>12 meses de assinatura! Seu presente: ${esc(b.nome)}</b><small>Vai junto com a próxima entrega${pausada ? ' (quando retomar)' : `, em ${dataBR(ativa.proxima_entrega)}`}.</small>`
             : b?.status === 'entregue'
               ? `<b>${esc(b.nome)} entregue ✓</b><small>Obrigado por estes 12 meses com o CORTAÊ.</small>`
               : `<b>12 meses de assinatura: ganhe ${esc(brinde.nome)}</b><small>Mês ${meses} de ${BRINDE_MESES}</small>
                  <span class="barra barra-meses"><i style="width:${Math.round((meses / BRINDE_MESES) * 100)}%"></i></span>`}</span>
+          ${htmlArtesBrinde(brinde.artes)}
         </div>
         ${b ? '' : `<button class="btn btn-ama btn-bloco" data-acao="simular-meses">Simular 12 meses seguidos</button>
           <p class="aviso-demo">Na vida real o presente chega depois de 12 meses seguidos; aqui é simulado na hora.</p>`}
@@ -897,10 +901,10 @@ function telaAssinatura(r) {
         <h2>Carne fresca sem precisar lembrar</h2>
         <p>Escolha o kit, a frequência e o dia. O açougue separa e o motoboy entrega.</p>
       </div>
-      <div class="promo-assin">
-        <span class="ico">🎁</span>
-        <span><b>12 meses de assinatura</b>
+      <div class="promo-assin com-arte">
+        <span><b>🎁 12 meses de assinatura</b>
           <small>Depois de 12 meses seguidos, você ganha o pegador de carne CORTAÊ. Quem assina o Kit Churrasco ganha também a faca.</small></span>
+        ${htmlArtesBrinde([ARTE_BRINDE.pegador, ARTE_BRINDE.faca], ['Todos os assinantes', 'Kit Churrasco'])}
       </div>
       <section><h2 class="passo"><i>1</i>Kit</h2>
         <div class="planos">${KITS.map((x) => `

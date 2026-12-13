@@ -1,20 +1,20 @@
 // Painel do açougue: recebe o pedido, prepara e despacha. Depois de "saiu", o motoboy anda sozinho.
 // Também: prazo de aceite, reclamações com estorno, estoque, repasse e documentos (blueprints da Karla).
-import { db } from './db.js?v=0.5.0';
+import { db } from './db.js?v=0.5.1';
 import {
   ACOUGUES, STATUS, CATEGORIAS, PRODUTOS, REQUISITOS, TEMPERATURAS, EMPRESA, FRETE, MOTOBOY_RECEBE, PAGAMENTOS,
   acougue, plano, frequencia, planoParceiro, notaAcougue, DIAS_SEMANA, precoAssinatura, produto, MOTOBOYS_EXEMPLO,
-} from './catalogo.js?v=0.5.0';
+} from './catalogo.js?v=0.5.1';
 import {
   esc, dinheiro, hora, tempoDesde, iniciarTema, toast, confirmar, vigiarErros,
   liberarSom, somLiberado, tocarAviso, manterTelaAcesa,
-} from './ui.js?v=0.5.0';
-import { progressoEntrega, segundosRestantes, concluirEntregasVencidas } from './entrega.js?v=0.5.0';
+} from './ui.js?v=0.5.1';
+import { progressoEntrega, segundosRestantes, concluirEntregasVencidas } from './entrega.js?v=0.5.1';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, htmlAvaliacao, dataDaqui, fecharTickets,
-} from './regras.js?v=0.5.0';
-import { ic, pintarIcones } from './icones.js?v=0.5.0';
-import { agora } from './relogio.js?v=0.5.0';
+} from './regras.js?v=0.5.1';
+import { ic, pintarIcones } from './icones.js?v=0.5.1';
+import { agora } from './relogio.js?v=0.5.1';
 
 vigiarErros();
 iniciarTema();
@@ -99,7 +99,7 @@ function cartao(p) {
       <button class="btn btn-sec" data-acao="recusar" data-id="${p.id}">Recusar</button>
       <button class="btn btn-ok" data-acao="aceitar" data-id="${p.id}">${ic('check')} Aceitar</button></div>`;
   } else if (p.status === 'preparando') {
-    acoes = `<div class="extra">🧊 Embalar em caixa térmica e lacrar antes de despachar</div>
+    acoes = `<div class="extra">🧊 Embalar na sacola térmica e lacrar antes de despachar</div>
       <div class="acoes"><button class="btn btn-pri" data-acao="despachar" data-id="${p.id}">${ic('moto')} Lacrado · saiu para entrega</button></div>`;
   } else if (p.status === 'saiu') {
     acoes = `${htmlMotoboy(p)}<div class="chega"><span>${ic('moto', 'ic-mini')} A caminho</span><span data-seg="${p.id}">${segundosRestantes(p)}s</span></div>

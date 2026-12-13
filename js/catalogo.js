@@ -109,7 +109,7 @@ export const KITS = [
     itens: [['alcatra', 1], ['acem', 1], ['patinho', 1], ['sobrecoxa', 1], ['peito', 1], ['bisteca', 1], ['toscana', 0.5], ['costelinha', 0.5]],
   },
   {
-    b: 'kit-churrasco', nome: 'Kit Churrasco', paraQuem: '8 pessoas', kg: 6.1, sacola: 'G', preco: 231.9, icone: '🔥', destaque: true,
+    b: 'kit-churrasco', nome: 'Kit Churrasco', paraQuem: 'até 15 pessoas', kg: 6.1, sacola: 'G', preco: 231.9, icone: '🔥', destaque: true,
     contem: '800 g de picanha e de maminha; 1 kg de fraldinha, costela bovina, linguiça toscana e sobrecoxa; 500 g de costelinha suína',
     itens: [['picanha', 0.8], ['maminha', 0.8], ['fraldinha', 1], ['costela', 1], ['toscana', 1], ['sobrecoxa', 1], ['costelinha', 0.5]],
   },
@@ -202,9 +202,14 @@ export function contaAssinatura(kitB, freqId) {
 export const CUPOM = { codigo: 'BEMVINDO10', valor: 10 };
 // "12 meses de assinatura": depois de 12 meses seguidos, o pegador de carne; quem assina o Kit Churrasco ganha também a faca.
 export const BRINDE_MESES = 12;
+// Artes dos brindes: as da pasta "Brindes" do Drive do grupo (Karla, 13/12), reduzidas para o celular.
+export const ARTE_BRINDE = {
+  pegador: { src: 'img/brinde-pegador.jpg', alt: 'Pegador de carnes CORTAÊ, brinde de 1 ano de assinatura' },
+  faca: { src: 'img/brinde-faca.jpg', alt: 'Faca de churrasco CORTAÊ, brinde de 12 meses do Kit Churrasco' },
+};
 export const brindeDe = (kitB) => (kitB === 'kit-churrasco'
-  ? { nome: 'Pegador de carne CORTAÊ + faca', icone: '🎁' }
-  : { nome: 'Pegador de carne CORTAÊ', icone: '🎁' });
+  ? { nome: 'Pegador de carne CORTAÊ + faca', icone: '🎁', artes: [ARTE_BRINDE.pegador, ARTE_BRINDE.faca] }
+  : { nome: 'Pegador de carne CORTAÊ', icone: '🎁', artes: [ARTE_BRINDE.pegador] });
 // Assinaturas antigas (antes da 0.5) guardavam planos que saíram: caem no kit mais parecido.
 const PLANO_ANTIGO = { essencial: 'kit-solteiro', churrasco: 'kit-churrasco', familia: 'kit-familia' };
 export const plano = (id) => {
@@ -213,8 +218,8 @@ export const plano = (id) => {
 };
 
 // ---------- Calculadora de churrasco ----------
-// Continua como antes (decisão do Marcos, 2026-12-13: fica 400 g por adulto, mesmo com o Kit Churrasco dando
-// ~760 g por pessoa; pendência do grupo em aberto). 60% bovina, 20% linguiça, 20% frango (a sobrecoxa entrou no
+// 400 g por adulto e 200 g por criança (decisão da Karla, 2026-12-13: a calculadora fica assim e o Kit Churrasco,
+// com 6,1 kg, passa a servir "até 15 pessoas" no lugar de 8). 60% bovina, 20% linguiça, 20% frango (a sobrecoxa entrou no
 // lugar da asinha, que saiu do catálogo); 1 kg de carvão por kg de carne. Carnes em bandejas de 500 g e 1 kg.
 export const CHURRASCO = {
   gAdulto: 400, gCrianca: 200,
