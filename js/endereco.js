@@ -6,7 +6,7 @@
 // O endereço pronto fica num <input type="hidden" id="..."> dentro do componente: quem já lia o valor do campo
 // antigo (#endereco, #c-end, #bv-end) continua lendo do mesmo jeito. O componente se liga sozinho, por eventos
 // no documento, então sobrevive quando a tela é redesenhada.
-import { localizarEndereco, chaveEndereco } from './rotas.js?v=0.4.3';
+import { localizarEndereco, chaveEndereco } from './rotas.js?v=0.5.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AREA = { oeste: -46.42, leste: -46.27, norte: -23.90, sul: -24.02 };
@@ -118,7 +118,7 @@ async function buscarCep(raiz, cep, sinal) {
   const d = await r.json();
   if (d.erro) { msg.textContent = 'Não achamos este CEP. Confira os números ou digite o nome da rua.'; return; }
   if (!/^santos$/i.test(d.localidade || '') || d.uf !== 'SP') {
-    msg.textContent = `Este CEP é de ${d.localidade || 'outra cidade'} - ${d.uf || ''}. Por enquanto o CortaÊ entrega só em Santos (SP).`;
+    msg.textContent = `Este CEP é de ${d.localidade || 'outra cidade'} - ${d.uf || ''}. Por enquanto o CORTAÊ entrega só em Santos (SP).`;
     return;
   }
   if (!d.logradouro) { msg.textContent = 'Este CEP não tem rua cadastrada. Digite o nome da rua.'; return; }

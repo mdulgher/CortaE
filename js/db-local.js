@@ -1,11 +1,12 @@
 // Implementação local: localStorage + BroadcastChannel.
 // Sincroniza só entre abas do MESMO navegador. Serve para ensaiar sem internet e sem Supabase.
-import { novoId } from './db.js?v=0.4.3';
-import { agoraISO } from './relogio.js?v=0.4.3';
+import { novoId } from './db.js?v=0.5.0';
+import { agoraISO } from './relogio.js?v=0.5.0';
 
 const CHAVES = {
   pedidos: 'cortae.pedidos', assinaturas: 'cortae.assinaturas',
   esgotados: 'cortae.esgotados', parceiros: 'cortae.parceiros',
+  motoboys: 'cortae.motoboys', historico: 'cortae.historico',
 };
 
 function ler(tabela) {
@@ -137,6 +138,34 @@ export function criar() {
       gravar('parceiros', lista);
       avisar({ tabela: 'parceiros', tipo: 'update', registro: c });
       return c;
+    },
+
+    async listarMotoboys() { return ler('motoboys').sort(recentes); },
+
+    async criarMotoboy(dados) {
+      const lista = ler('motoboys');
+      const m = { etapa: 1, status: 'cadastro', ...dados, id: novoId(), criado_em: agoraISO() };
+      lista.push(m);
+      gravar('motoboys', lista);
+      avisar({ tabela: 'motoboys', tipo: 'insert', registro: m });
+      return m;
+    },
+
+    async atualizarMotoboy(id, campos) {
+      const lista = ler('motoboys');
+      const m = lista.find((x) => x.id === id);
+      if (!m) return null;
+      Object.assign(m, campos);
+      gravar('motoboys', lista);
+      avisar({ tabela: 'motoboys', tipo: 'update', registro: m });
+      return m;
+    },
+
+    // Histórico de exemplo do painel gerencial: pedidos fictícios de 30 dias, guardados à parte dos pedidos da demo.
+    async listarHistorico() { return ler('historico'); },
+    async gravarHistorico(lista) {
+      gravar('historico', lista || []);
+      avisar({ tabela: 'historico', tipo: 'update' });
     },
 
     async zerar() {

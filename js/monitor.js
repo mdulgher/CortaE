@@ -1,12 +1,12 @@
 // Monitor da TV: mostra ao vivo o pedido que está andando, o motoboy no mapa e os números do dia.
-import { db } from './db.js?v=0.4.3';
-import { STATUS, ACOUGUES, acougue, plano, prazo, produto, notaAcougue, temperaturaEntrega } from './catalogo.js?v=0.4.3';
-import { aceiteAtrasado, estornoDe, estrelas } from './regras.js?v=0.4.3';
-import { esc, dinheiro, hora, iniciarTema, vigiarErros, toast, manterTelaAcesa } from './ui.js?v=0.4.3';
-import { htmlTimeline } from './timeline.js?v=0.4.3';
-import { MapaEntrega, progressoEntrega, segundosRestantes, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.4.3';
-import { ic, pintarIcones } from './icones.js?v=0.4.3';
-import { agora } from './relogio.js?v=0.4.3';
+import { db } from './db.js?v=0.5.0';
+import { STATUS, ACOUGUES, acougue, plano, frequencia, produto, notaAcougue, temperaturaEntrega } from './catalogo.js?v=0.5.0';
+import { aceiteAtrasado, estornoDe, estrelas } from './regras.js?v=0.5.0';
+import { esc, dinheiro, hora, iniciarTema, vigiarErros, toast, manterTelaAcesa } from './ui.js?v=0.5.0';
+import { htmlTimeline } from './timeline.js?v=0.5.0';
+import { MapaEntrega, progressoEntrega, segundosRestantes, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.0';
+import { ic, pintarIcones } from './icones.js?v=0.5.0';
+import { agora } from './relogio.js?v=0.5.0';
 
 vigiarErros();
 iniciarTema();
@@ -72,8 +72,9 @@ function htmlInfoDestaque(p) {
   const e = p.extras || {};
   const est = estornoDe(p);
   const linhas = [];
-  if (p.status === 'recebido' && aceiteAtrasado(p)) linhas.push('<div class="alerta-tv">⏱️ Passou do prazo de aceite · equipe CortaÊ acionada</div>');
-  if (p.status === 'saiu') linhas.push('<div class="info-tv">🧊 Embalagem térmica lacrada no açougue</div>');
+  if (p.status === 'recebido' && aceiteAtrasado(p)) linhas.push('<div class="alerta-tv">⏱️ Passou do prazo de aceite · equipe CORTAÊ acionada</div>');
+  if (e.motoboy && ['saiu', 'entregue'].includes(p.status)) linhas.push(`<div class="info-tv">🛵 Entregador: <b>${esc(e.motoboy.nome)}</b> · ${esc(e.motoboy.moto)} · ${esc(e.motoboy.placa)}</div>`);
+  if (p.status === 'saiu') linhas.push('<div class="info-tv">🧊 Sacola térmica lacrada no açougue</div>');
   if (p.status === 'entregue') linhas.push(`<div class="info-tv">🧊 Lacre ok · ${temperaturaEntrega(p)} °C na entrega${e.conferido_em ? ' · cliente conferiu' : ''}</div>`);
   if (e.avaliacao) linhas.push(`<div class="info-tv ok">Avaliação: açougue ${estrelas(e.avaliacao.acougue)} · entrega ${estrelas(e.avaliacao.entrega)}</div>`);
   if (e.reclamacao && !est) linhas.push(`<div class="alerta-tv">💬 Reclamação: ${esc(e.reclamacao.motivo)}</div>`);
@@ -101,7 +102,7 @@ function renderDestaque() {
     ${htmlInfoDestaque(p)}
     <div class="dest-rodape">
       <div id="contagem">${htmlContagem(p)}</div>
-      <div class="dest-itens">${p.itens.map((i) => `${i.qtd}× ${esc(i.nome)}`).join(' · ')}</div>
+      <div class="dest-itens">${p.itens.map((i) => `${i.qtd}× ${esc(i.nome)}${i.peso && !i.peso.includes('sacola') ? ` (${esc(i.peso)})` : ''}`).join(' · ')}</div>
       <div class="dest-total"><span>Total</span><span>${dinheiro(p.total)}</span></div>
     </div>`;
 }
@@ -161,7 +162,7 @@ async function recarregar() {
       if (!conhecidos.has(p.id)) {
         anunciar('🔔', `Novo pedido #${p.numero}`, `${p.cliente_nome} pediu no ${a.nome} · ${dinheiro(p.total)}`);
       } else if (antes.get(p.id) !== p.status && p.status === 'saiu') {
-        anunciar('🛵', `Pedido #${p.numero} saiu para entrega`, `${a.nome} → ${p.cliente_nome}`);
+        anunciar('🛵', `Pedido #${p.numero} saiu para entrega`, `${a.nome} → ${p.cliente_nome}${p.extras?.motoboy ? ` · com ${p.extras.motoboy.nome}` : ''}`);
       } else if (antes.get(p.id) !== p.status && p.status === 'entregue') {
         anunciar('✅', `Pedido #${p.numero} entregue!`, `${p.cliente_nome} recebeu às ${hora(p.entregue_em)}`);
       }
@@ -172,11 +173,14 @@ async function recarregar() {
       const e = p.extras || {};
       if (e.conferido_em && !ea.conferido_em) anunciar('🧊', `Pedido #${p.numero} conferido`, `${p.cliente_nome} confirmou lacre intacto e carne gelada`);
       if (e.avaliacao && !ea.avaliacao) anunciar('⭐', `Pedido #${p.numero} avaliado`, `Açougue ${e.avaliacao.acougue}/5 · entrega ${e.avaliacao.entrega}/5${e.avaliacao.comentario ? ` · "${e.avaliacao.comentario}"` : ''}`);
-      if (e.reclamacao && !ea.reclamacao) anunciar('💬', `Reclamação no pedido #${p.numero}`, `${e.reclamacao.motivo} · CortaÊ tratando com o ${acougue(p.acougue_id).nome}`);
+      if (e.reclamacao && !ea.reclamacao) anunciar('💬', `Reclamação no pedido #${p.numero}`, `${e.reclamacao.motivo} · CORTAÊ tratando com o ${acougue(p.acougue_id).nome}`);
       if (e.estorno && !ea.estorno) anunciar('↩︎', 'Estorno aprovado', `${dinheiro(e.estorno.valor)} devolvidos a ${p.cliente_nome} (pedido #${p.numero})`);
     }
-    for (const id of esgotados) {
-      if (!esgAntes.has(id)) { const pr = produto(id); anunciar('📦', 'Corte esgotado', `${pr?.nome} no ${acougue(pr?.acougue)?.nome}: o app já sugere substituto`); }
+    // As duas bandejas do mesmo corte esgotam juntas: um anúncio só por corte.
+    const gruposNovos = new Set([...esgotados].filter((id) => !esgAntes.has(id)).map((id) => produto(id)?.grupo).filter(Boolean));
+    for (const g of gruposNovos) {
+      const pr = produto([...esgotados].find((id) => produto(id)?.grupo === g));
+      anunciar('📦', 'Corte esgotado', `${pr?.nome} no ${acougue(pr?.acougue)?.nome}: o app já sugere substituto`);
     }
     for (const c of parceiros) {
       const st = parcAntes.get(c.id);
@@ -184,12 +188,12 @@ async function recarregar() {
       else if (st !== 'ativo' && c.status === 'ativo') anunciar('✅', 'Novo parceiro ativo!', `${c.dados?.nome || 'Açougue'} passou na validação e já pode vender`);
     }
     for (const s of assinaturas) {
-      if (!assinConhecidas.has(s.id)) anunciar('🔄', 'Nova assinatura!', `${s.cliente_nome} assinou o plano ${plano(s.plano_id)?.nome} ${prazo(s.prazo).nome.toLowerCase()}`);
-      else if ((s.extras?.renovacoes || 0) > assinConhecidas.get(s.id)) anunciar('🎁', 'Assinatura renovada!', `${s.cliente_nome} renovou e ganhou ${s.extras.brinde?.nome} na próxima entrega`);
+      if (!assinConhecidas.has(s.id)) anunciar('🔄', 'Nova assinatura!', `${s.cliente_nome} assinou o ${plano(s.plano_id)?.nome} ${frequencia(s.frequencia).nome.toLowerCase()}`);
+      else if (s.extras?.brinde && !assinConhecidas.get(s.id)) anunciar('🎁', '12 meses de assinatura!', `${s.cliente_nome} ganhou ${s.extras.brinde.nome} na próxima entrega`);
     }
   }
   conhecidos = new Set(pedidos.map((p) => p.id));
-  assinConhecidas = new Map(assinaturas.map((s) => [s.id, s.extras?.renovacoes || 0]));
+  assinConhecidas = new Map(assinaturas.map((s) => [s.id, !!s.extras?.brinde]));
   return true;
 }
 
@@ -233,7 +237,7 @@ async function iniciar() {
     for (const pe of pedidos) {
       if (pe.status === 'recebido' && aceiteAtrasado(pe) && !aceiteAvisado.has(pe.id)) {
         aceiteAvisado.add(pe.id);
-        anunciar('⏱️', `Pedido #${pe.numero} sem aceite`, `O ${acougue(pe.acougue_id).nome} passou do prazo · equipe CortaÊ acionada`);
+        anunciar('⏱️', `Pedido #${pe.numero} sem aceite`, `O ${acougue(pe.acougue_id).nome} passou do prazo · equipe CORTAÊ acionada`);
         renderDestaque();
       }
     }

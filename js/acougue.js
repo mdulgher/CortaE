@@ -1,20 +1,20 @@
 // Painel do açougue: recebe o pedido, prepara e despacha. Depois de "saiu", o motoboy anda sozinho.
 // Também: prazo de aceite, reclamações com estorno, estoque, repasse e documentos (blueprints da Karla).
-import { db } from './db.js?v=0.4.3';
+import { db } from './db.js?v=0.5.0';
 import {
-  ACOUGUES, STATUS, CATEGORIAS, PRODUTOS, REQUISITOS, TEMPERATURAS, EMPRESA,
-  acougue, plano, frequencia, planoParceiro, notaAcougue, DIAS_SEMANA, prazo, precoAssinatura,
-} from './catalogo.js?v=0.4.3';
+  ACOUGUES, STATUS, CATEGORIAS, PRODUTOS, REQUISITOS, TEMPERATURAS, EMPRESA, FRETE, MOTOBOY_RECEBE, PAGAMENTOS,
+  acougue, plano, frequencia, planoParceiro, notaAcougue, DIAS_SEMANA, precoAssinatura, produto, MOTOBOYS_EXEMPLO,
+} from './catalogo.js?v=0.5.0';
 import {
   esc, dinheiro, hora, tempoDesde, iniciarTema, toast, confirmar, vigiarErros,
   liberarSom, somLiberado, tocarAviso, manterTelaAcesa,
-} from './ui.js?v=0.4.3';
-import { progressoEntrega, segundosRestantes, concluirEntregasVencidas } from './entrega.js?v=0.4.3';
+} from './ui.js?v=0.5.0';
+import { progressoEntrega, segundosRestantes, concluirEntregasVencidas } from './entrega.js?v=0.5.0';
 import {
-  segundosParaAceite, aceiteAtrasado, mmss, estornoDe, htmlAvaliacao, dataDaqui,
-} from './regras.js?v=0.4.3';
-import { ic, pintarIcones } from './icones.js?v=0.4.3';
-import { agora } from './relogio.js?v=0.4.3';
+  segundosParaAceite, aceiteAtrasado, mmss, estornoDe, htmlAvaliacao, dataDaqui, fecharTickets,
+} from './regras.js?v=0.5.0';
+import { ic, pintarIcones } from './icones.js?v=0.5.0';
+import { agora } from './relogio.js?v=0.5.0';
 
 vigiarErros();
 iniciarTema();
@@ -36,6 +36,7 @@ let api;
 let pedidos = [];
 let assinaturas = [];
 let esgotados = new Set();
+let motoboys = [];
 let aba = 'pedidos';
 let conhecidos = null; // ids já vistos, para tocar o aviso só em pedido novo
 let extrasConhecidos = null; // reclamações e avaliações já vistas
@@ -52,14 +53,25 @@ $filtro.addEventListener('change', () => {
 
 const doFiltro = (lista) => ($filtro.value === 'todos' ? lista : lista.filter((x) => x.acougue_id === $filtro.value));
 const lojasDoFiltro = () => ($filtro.value === 'todos' ? ACOUGUES : [acougue($filtro.value)]);
-const pagNome = { pix: 'Pix · pago', cartao: 'Cartão · pago', dinheiro: 'Dinheiro na entrega' };
+const pagNome = { pix: 'Pix · pago', cartao: 'Cartão · pago', vale: 'Vale-alimentação · pago', dinheiro: 'Dinheiro na entrega' };
+
+// Entregadores que podem receber o pedido: os de exemplo e os cadastrados que a gestão aprovou.
+// O aprovado mais recente vai primeiro, para a demo mostrar o cadastro feito no celular chegando ao pedido.
+function entregadorPara(p) {
+  const aprovados = motoboys.filter((m) => m.status === 'aprovado')
+    .sort((a, b) => ((b.dados?.aprovado_em || '') > (a.dados?.aprovado_em || '') ? 1 : -1))
+    .map((m) => ({ id: m.id, nome: m.dados?.nome, moto: `${m.dados?.modelo || 'Moto'}${m.dados?.ano ? ` ${m.dados.ano}` : ''}`, placa: m.dados?.placa || '—' }));
+  if (aprovados.length) return aprovados[0];
+  const ex = MOTOBOYS_EXEMPLO[(p.numero || 0) % MOTOBOYS_EXEMPLO.length];
+  return { id: ex.id, nome: ex.nome, moto: ex.moto, placa: ex.placa };
+}
 const reclamacaoAberta = (p) => p.extras?.reclamacao && !p.extras?.estorno;
 
 // ---------- Pedidos ----------
 function htmlAceite(p) {
   const s = segundosParaAceite(p);
   if (s > 0) return `<div class="prazo" data-aceite="${p.id}">${ic('relogio', 'ic-mini')} Aceitar em <b>${mmss(s)}</b></div>`;
-  return `<div class="prazo atrasado" data-aceite="${p.id}">⚠ Prazo de aceite estourado · equipe CortaÊ avisada</div>`;
+  return `<div class="prazo atrasado" data-aceite="${p.id}">⚠ Prazo de aceite estourado · equipe CORTAÊ avisada</div>`;
 }
 
 function htmlExtras(p) {
@@ -76,6 +88,9 @@ function htmlExtras(p) {
   return h;
 }
 
+const htmlMotoboy = (p) => (p.extras?.motoboy
+  ? `<div class="extra">${ic('moto', 'ic-mini')} ${esc(p.extras.motoboy.nome)} · ${esc(p.extras.motoboy.moto)} · ${esc(p.extras.motoboy.placa)}</div>` : '');
+
 function cartao(p) {
   const a = acougue(p.acougue_id);
   let acoes = '';
@@ -87,10 +102,10 @@ function cartao(p) {
     acoes = `<div class="extra">🧊 Embalar em caixa térmica e lacrar antes de despachar</div>
       <div class="acoes"><button class="btn btn-pri" data-acao="despachar" data-id="${p.id}">${ic('moto')} Lacrado · saiu para entrega</button></div>`;
   } else if (p.status === 'saiu') {
-    acoes = `<div class="chega"><span>${ic('moto', 'ic-mini')} A caminho</span><span data-seg="${p.id}">${segundosRestantes(p)}s</span></div>
+    acoes = `${htmlMotoboy(p)}<div class="chega"><span>${ic('moto', 'ic-mini')} A caminho</span><span data-seg="${p.id}">${segundosRestantes(p)}s</span></div>
       <div class="barra"><i data-barra="${p.id}" style="width:${Math.round(progressoEntrega(p) * 100)}%"></i></div>`;
   } else if (p.status === 'entregue') {
-    acoes = `<div class="chega ok"><span>${ic('check', 'ic-mini')} Entregue</span><span>${hora(p.entregue_em)}</span></div>`;
+    acoes = `${htmlMotoboy(p)}<div class="chega ok"><span>${ic('check', 'ic-mini')} Entregue</span><span>${hora(p.entregue_em)}</span></div>`;
   } else if (p.status === 'recusado') {
     acoes = '<div class="chega nao"><span>Recusado</span></div>';
   }
@@ -100,7 +115,7 @@ function cartao(p) {
       <div class="ped-cab"><strong>#${p.numero}</strong><small>${hora(p.criado_em)} · <span data-tempo="${esc(p.criado_em)}">${tempoDesde(p.criado_em)}</span></small></div>
       ${$filtro.value === 'todos' ? `<span class="loja-tag">${a.icone} ${esc(a.nome)}</span>` : ''}
       <div class="cli">${esc(p.cliente_nome)}<small>${ic('pino', 'ic-mini')} ${esc(p.endereco)}</small></div>
-      <ul>${p.itens.map((i) => `<li>${i.qtd}× ${esc(i.nome)}</li>`).join('')}</ul>
+      <ul>${p.itens.map((i) => `<li>${i.qtd}× ${esc(i.nome)}${i.peso ? ` <small>(${esc(i.peso)})</small>` : ''}</li>`).join('')}</ul>
       <div class="tot"><span>${dinheiro(p.total)}</span><small>${pagNome[p.pagamento] || ''}</small></div>
       ${acoes}
       ${htmlExtras(p)}
@@ -125,7 +140,7 @@ function renderPedidos() {
     </section>`).join('');
   const nNovos = lista.filter((p) => p.status === 'recebido').length;
   document.getElementById('cont-novos').textContent = nNovos || '';
-  document.title = nNovos ? `(${nNovos}) CortaÊ Parceiros` : 'CortaÊ Parceiros';
+  document.title = nNovos ? `(${nNovos}) CORTAÊ Parceiros` : 'CORTAÊ Parceiros';
 }
 
 function renderAssinaturas() {
@@ -133,16 +148,16 @@ function renderAssinaturas() {
   document.getElementById('cont-assin').textContent = ativas.length || '';
   $assin.innerHTML = ativas.length ? `
     <table class="tabela">
-      <thead><tr><th>Cliente</th><th>Plano</th><th>Prazo</th><th>Frequência</th><th>Próxima entrega</th><th>Açougue</th><th>Status</th></tr></thead>
+      <thead><tr><th>Cliente</th><th>Kit</th><th>Por entrega</th><th>Frequência</th><th>Próxima entrega</th><th>Açougue</th><th>Status</th></tr></thead>
       <tbody>${ativas.map((s) => {
-        const pz = prazo(s.prazo);
         const b = s.extras?.brinde;
+        const pl = plano(s.plano_id);
         return `
         <tr>
           <td>${esc(s.cliente_nome)}<br><small>${esc(s.endereco)}</small></td>
-          <td>${plano(s.plano_id)?.icone} ${esc(plano(s.plano_id)?.nome)} · ${dinheiro(precoAssinatura(s.plano_id, s.prazo))}</td>
-          <td>${esc(pz.nome)}${pz.desconto ? ` <small>(−${Math.round(pz.desconto * 100)}%)</small>` : ''}${s.extras?.renovacoes ? `<br><small>${s.extras.renovacoes}ª renovação</small>` : ''}</td>
-          <td>${esc(frequencia(s.frequencia)?.nome)} · ${DIAS_SEMANA[s.dia_semana]}</td>
+          <td>${pl.icone} ${esc(pl.nome)}<br><small>${esc(PAGAMENTOS[s.extras?.pagamento] || 'Pix')}${s.extras?.cupom ? ` · cupom ${esc(s.extras.cupom)}` : ''}</small></td>
+          <td>${dinheiro(precoAssinatura(pl.id, s.frequencia))}<br><small>Mês ${Math.min(12, s.extras?.meses || 0)} de 12</small></td>
+          <td>${esc(frequencia(s.frequencia)?.desc)} · ${DIAS_SEMANA[s.dia_semana]}</td>
           <td>${s.status === 'pausada' ? '—' : (s.proxima_entrega || '').split('-').reverse().join('/')}
             ${b?.status === 'pendente' ? `<br><span class="brinde selo selo-preparando">🎁 Levar ${esc(b.nome)}</span>
               <br><button class="btn btn-ama" data-acao="brinde-entregue" data-id="${s.id}" style="margin-top:6px;padding:6px 10px;font-size:.82rem">Presente entregue</button>` : ''}
@@ -155,33 +170,44 @@ function renderAssinaturas() {
 }
 
 // ---------- Estoque: o açougue marca o corte esgotado e o app para de vender ----------
+// Um botão por corte: marca as duas bandejas (500 g e 1 kg) juntas.
+const doGrupo = (grupo) => PRODUTOS.filter((p) => p.grupo === grupo);
+const grupoEsgotado = (grupo) => doGrupo(grupo).every((p) => esgotados.has(p.id));
 function renderEstoque() {
-  const nEsg = PRODUTOS.filter((p) => esgotados.has(p.id) && lojasDoFiltro().some((a) => a.id === p.acougue)).length;
+  const grupos = [...new Set(PRODUTOS.map((p) => p.grupo))];
+  const nEsg = grupos.filter((g) => grupoEsgotado(g) && lojasDoFiltro().some((a) => g.startsWith(`${a.id}-`))).length;
   document.getElementById('cont-esg').textContent = nEsg || '';
   $estoque.innerHTML = `
     <p class="dica-painel">Marque o que acabou: o app mostra "esgotado" na hora e sugere um substituto ao cliente.</p>
     ${lojasDoFiltro().map((a) => `
       <div class="bloco-loja">
         <h2>${a.icone} ${esc(a.nome)}</h2>
-        <div class="grade-estoque">${CATEGORIAS.map((c) => PRODUTOS.filter((p) => p.acougue === a.id && p.cat === c.id).map((p) => {
-    const esg = esgotados.has(p.id);
+        <div class="grade-estoque">${CATEGORIAS.map((c) => PRODUTOS.filter((p) => p.acougue === a.id && p.cat === c.id)
+    .filter((p, i, l) => l.findIndex((x) => x.grupo === p.grupo) === i).map((p) => {
+    const esg = grupoEsgotado(p.grupo);
+    const preco = p.precoKg ? `${dinheiro(p.precoKg)}/kg · bandejas de 500 g e 1 kg` : `${esc(p.peso)} · ${dinheiro(p.preco)}`;
     return `<div class="item-estoque ${esg ? 'esg' : ''}">
-            <span>${p.icone} <b>${esc(p.nome)}</b><small>${esc(p.peso)} · ${dinheiro(p.preco)}</small></span>
-            <button class="btn ${esg ? 'btn-perigo' : 'btn-sec'}" data-acao="esgotar" data-id="${p.id}" data-loja="${a.id}" aria-pressed="${esg}">${esg ? 'Esgotado' : 'Disponível'}</button>
+            <span>${p.icone} <b>${esc(p.nome)}</b><small>${preco}</small></span>
+            <button class="btn ${esg ? 'btn-perigo' : 'btn-sec'}" data-acao="esgotar" data-id="${p.grupo}" data-loja="${a.id}" aria-pressed="${esg}">${esg ? 'Esgotado' : 'Disponível'}</button>
           </div>`;
   }).join('')).join('')}</div>
       </div>`).join('')}`;
 }
 
-// ---------- Repasse e conciliação (comissão do plano do parceiro) ----------
+// ---------- Repasse e conciliação (planos do script 0.5, item 7) ----------
+// Comissão de 10% só sobre as carnes (outros produtos não pagam comissão); o frete (R$ 9) vai R$ 7,20 para o
+// motoboy e R$ 1,80 (20%) para o CORTAÊ; a parte do açougue na sacola térmica sai do repasse.
+const carnesDo = (p) => (p.itens || []).filter((i) => (i.cat || produto(i.produto_id)?.cat) !== 'outros')
+  .reduce((s, i) => s + Number(i.preco) * i.qtd, 0);
 function contas(p) {
   const pl = planoParceiro(acougue(p.acougue_id).plano);
   const est = estornoDe(p);
-  const online = p.pagamento !== 'dinheiro';
-  const comissao = Number(p.subtotal) * pl.comissao;
-  const taxaPag = online ? Number(p.total) * pl.pagOnline : 0;
-  const repasse = est ? 0 : Number(p.subtotal) - comissao - taxaPag;
-  return { pl, est, comissao: est ? 0 : comissao, taxaPag: est ? 0 : taxaPag, repasse, entrega: est ? 0 : Number(p.taxa) };
+  const comissao = est ? 0 : Math.round(carnesDo(p) * pl.comissao * 100) / 100;
+  const sacola = est ? 0 : Number(p.extras?.embalagem?.acougue || 0);
+  const sacolaCliente = est ? 0 : Number(p.extras?.embalagem?.cliente || 0);
+  const frete = est ? 0 : Number(p.taxa);
+  const repasse = est ? 0 : Math.round((Number(p.subtotal) - comissao - sacola) * 100) / 100;
+  return { pl, est, comissao, sacola, sacolaCliente, frete, repasse };
 }
 
 function renderRepasse() {
@@ -191,31 +217,34 @@ function renderRepasse() {
   const entrou = soma((l) => (l.p.status === 'recusado' && l.p.pagamento === 'dinheiro' ? 0 : Number(l.p.total)));
   const estornos = soma((l) => Number(l.c.est?.valor || 0));
   const comissao = soma((l) => l.c.comissao);
-  const taxas = soma((l) => l.c.taxaPag);
+  const sacolas = soma((l) => l.c.sacola + l.c.sacolaCliente);
+  const sacolaAcougue = soma((l) => l.c.sacola);
   const repasse = soma((l) => l.c.repasse);
-  const entregas = soma((l) => l.c.entrega);
-  const fecha = Math.abs(entrou - (repasse + comissao + taxas + entregas + estornos)) < 0.01;
+  const fretes = soma((l) => l.c.frete);
+  const nEntregas = linhas.filter((l) => l.c.frete).length;
+  const fecha = Math.abs(entrou - (repasse + comissao + fretes + sacolas + estornos)) < 0.01;
   const planos = [...new Set(lojasDoFiltro().map((a) => a.plano))].map(planoParceiro);
   $repasse.innerHTML = `
     <div class="resumo-repasse">
       <div class="cartao-p"><small>Vendas (pago pelos clientes)</small><strong>${dinheiro(entrou)}</strong></div>
-      <div class="cartao-p"><small>Comissão CortaÊ</small><strong>${dinheiro(comissao)}</strong></div>
-      <div class="cartao-p"><small>Taxa de pagamento online</small><strong>${dinheiro(taxas)}</strong></div>
+      <div class="cartao-p"><small>Comissão CORTAÊ (10% das carnes)</small><strong>${dinheiro(comissao)}</strong></div>
+      <div class="cartao-p"><small>Sacola térmica (parte do açougue)</small><strong>${dinheiro(sacolaAcougue)}</strong></div>
       <div class="cartao-p"><small>Estornos</small><strong>${dinheiro(estornos)}</strong></div>
       <div class="cartao-p destaque"><small>Repasse ao açougue</small><strong>${dinheiro(repasse)}</strong></div>
     </div>
-    <p class="dica-painel">${planos.map((pl) => `Plano <b>${pl.nome}</b>: ${Math.round(pl.comissao * 100)}% de comissão sobre os produtos + ${String(pl.pagOnline * 100).replace('.', ',')}% no pagamento online · ${pl.entrega} · mensalidade de ${dinheiro(pl.mensalidade)} acima de R$ 1.800/mês em vendas`).join('<br>')}.
-      <br>Valores de referência (planos do iFood citados no plano de negócio), a definir pelo grupo. A taxa de entrega fica com o CortaÊ, que faz a entrega.</p>
-    <div class="conciliacao ${fecha ? 'ok' : ''}">${fecha ? ic('check', 'ic-mini') : '⚠'} Conciliação: entrou ${dinheiro(entrou)} = repasse ${dinheiro(repasse)} + comissão ${dinheiro(comissao)} + taxas ${dinheiro(taxas)} + entregas ${dinheiro(entregas)} + estornos ${dinheiro(estornos)}</div>
+    <p class="dica-painel">${planos.map((pl) => `Plano <b>${pl.nome}</b>: ${Math.round(pl.comissao * 100)}% das carnes + ${Math.round(pl.freteCortae * 100)}% do frete (${dinheiro(FRETE * pl.freteCortae)} por entrega) + mensalidade de ${dinheiro(pl.mensalidade)} · ${pl.beneficios.slice(1).join(' · ')}`).join('<br>')}.
+      <br>Outros produtos (carvão, sal, pão de alho e farofa) não pagam comissão. A entrega é sempre feita pelos motoboys cadastrados: do frete de ${dinheiro(FRETE)}, ${dinheiro(MOTOBOY_RECEBE)} vão para o motoboy.
+      A sacola térmica é dividida em três partes iguais (cliente, açougue e CORTAÊ); a parte do açougue sai do repasse.</p>
+    <div class="conciliacao ${fecha ? 'ok' : ''}">${fecha ? ic('check', 'ic-mini') : '⚠'} Conciliação: entrou ${dinheiro(entrou)} = repasse ${dinheiro(repasse)} + comissão ${dinheiro(comissao)} + fretes ${dinheiro(fretes)} (${nEntregas} × ${dinheiro(MOTOBOY_RECEBE)} motoboy + ${dinheiro(fretes - nEntregas * MOTOBOY_RECEBE)} CORTAÊ) + sacolas ${dinheiro(sacolas)} + estornos ${dinheiro(estornos)}</div>
     ${linhas.length ? `<table class="tabela">
-      <thead><tr><th>Pedido</th><th>Pago</th><th>Produtos</th><th>Comissão</th><th>Taxa pag.</th><th>Repasse</th></tr></thead>
+      <thead><tr><th>Pedido</th><th>Pago</th><th>Produtos</th><th>Comissão</th><th>Sacola</th><th>Repasse</th></tr></thead>
       <tbody>${linhas.map(({ p, c }) => `<tr>
         <td>#${p.numero} · ${esc(p.cliente_nome)}<br><small>${esc(acougue(p.acougue_id).nome)} · ${hora(p.criado_em)}</small></td>
         <td>${dinheiro(p.total)}<br><small>${pagNome[p.pagamento] || ''}</small></td>
         <td>${dinheiro(p.subtotal)}</td>
-        <td>${dinheiro(c.comissao)} <small>${Math.round(c.pl.comissao * 100)}%</small></td>
-        <td>${dinheiro(c.taxaPag)}</td>
-        <td>${c.est ? `<span class="selo selo-recusado">↩︎ Estornado</span>` : `<b>${dinheiro(c.repasse)}</b>`}</td>
+        <td>${dinheiro(c.comissao)} <small>${Math.round(c.pl.comissao * 100)}% das carnes</small></td>
+        <td>${c.sacola ? `−${dinheiro(c.sacola)} <small>${esc((p.extras?.embalagem?.sacolas || []).join(' + '))}</small>` : '—'}</td>
+        <td>${c.est ? '<span class="selo selo-recusado">↩︎ Estornado</span>' : `<b>${dinheiro(c.repasse)}</b>`}</td>
       </tr>`).join('')}</tbody></table>` : '<div class="coluna"><div class="vazio-col">Os pedidos entregues aparecem aqui com o repasse de cada um</div></div>'}`;
 }
 
@@ -237,7 +266,7 @@ function renderDocumentos() {
   const venc = docsVencendo().filter(({ a }) => lojasDoFiltro().includes(a));
   document.getElementById('cont-docs').textContent = venc.length || '';
   $docs.innerHTML = `
-    <p class="dica-painel">O CortaÊ confere estes documentos no cadastro e acompanha os vencimentos. O painel avisa ${ALERTA_DIAS} dias antes, para o açougue não ser suspenso.</p>
+    <p class="dica-painel">O CORTAÊ confere estes documentos no cadastro e acompanha os vencimentos. O painel avisa ${ALERTA_DIAS} dias antes, para o açougue não ser suspenso.</p>
     ${lojasDoFiltro().map((a) => `
       <div class="bloco-loja">
         <h2>${a.icone} ${esc(a.nome)} <small>${esc(a.razao)} · CNPJ ${esc(a.cnpj)} · nota ${notaAcougue(a, pedidos).nota.toFixed(1).replace('.', ',')}</small></h2>
@@ -256,7 +285,7 @@ function renderDocumentos() {
         </table>
       </div>`).join('')}
     <div class="bloco-loja">
-      <h2>🌡️ Temperaturas que o CortaÊ exige <small>Portaria CVS 3/2026 (São Paulo)</small></h2>
+      <h2>🌡️ Temperaturas que o CORTAÊ exige <small>Portaria CVS 3/2026 (São Paulo)</small></h2>
       <table class="tabela"><tbody>${TEMPERATURAS.map(([o, v]) => `<tr><td>${esc(o)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
       <p class="dica-painel">Levantamento do plano de negócio; não substitui a confirmação com a Vigilância Sanitária de Santos. ${esc(EMPRESA.razao)}.</p>
     </div>`;
@@ -267,7 +296,7 @@ function renderAlertas() {
   const atrasados = doFiltro(pedidos).filter((p) => p.status === 'recebido' && aceiteAtrasado(p));
   const reclam = doFiltro(pedidos).filter(reclamacaoAberta);
   $alertas.innerHTML = [
-    ...atrasados.map((p) => `<div class="alerta-p perigo">⏱️ Pedido #${p.numero} passou do prazo de aceite. A equipe CortaÊ foi avisada: aceite ou recuse agora.</div>`),
+    ...atrasados.map((p) => `<div class="alerta-p perigo">⏱️ Pedido #${p.numero} passou do prazo de aceite. A equipe CORTAÊ foi avisada: aceite ou recuse agora.</div>`),
     ...reclam.map((p) => `<div class="alerta-p perigo">💬 Reclamação no pedido #${p.numero} (${esc(p.extras.reclamacao.motivo)}). Veja em Concluídos.</div>`),
     ...venc.map(({ a, d }) => `<div class="alerta-p">📄 ${esc(a.nome)}: ${esc(d.nome)} vence em ${d.validade} dias. Renove para não ser suspenso. <button class="link" data-ir="documentos">Ver documentos</button></div>`),
   ].join('');
@@ -310,10 +339,10 @@ function atualizarRelogios() {
 let ultimaCarga = 0;
 async function recarregar() {
   const minha = ++ultimaCarga;
-  const dados = await Promise.all([api.listarPedidos(), api.listarAssinaturas(), api.listarEsgotados()]);
+  const dados = await Promise.all([api.listarPedidos(), api.listarAssinaturas(), api.listarEsgotados(), api.listarMotoboys()]);
   if (minha !== ultimaCarga) return false;
   let lista;
-  [pedidos, assinaturas, lista] = dados;
+  [pedidos, assinaturas, lista, motoboys] = dados;
   esgotados = new Set(lista.map((x) => x.produto_id));
   const ids = new Set(pedidos.map((p) => p.id));
   if (conhecidos) {
@@ -347,7 +376,12 @@ document.addEventListener('click', async (e) => {
   el.disabled = true;
   try {
     if (acao === 'aceitar') await api.mudarStatus(id, 'preparando', 'recebido');
-    if (acao === 'despachar') await api.mudarStatus(id, 'saiu', 'preparando');
+    if (acao === 'despachar') {
+      // O pedido sai com um entregador cadastrado: o cliente, o açougue e a TV veem o nome e a moto.
+      const p = pedidos.find((x) => x.id === id);
+      if (p && !p.extras?.motoboy) await api.atualizarExtras(id, { motoboy: entregadorPara(p) });
+      await api.mudarStatus(id, 'saiu', 'preparando');
+    }
     if (acao === 'recusar') {
       const p = pedidos.find((x) => x.id === id);
       const pago = p && p.pagamento !== 'dinheiro';
@@ -361,6 +395,7 @@ document.addEventListener('click', async (e) => {
       if (!ok) { el.disabled = false; return; }
       const em = new Date(agora()).toISOString();
       await api.atualizarExtras(id, {
+        tickets: fecharTickets(p, 'estorno aprovado', em), // o ticket da reclamação fecha com o estorno
         estorno: { valor: p.total, motivo: p.extras.reclamacao.motivo, em },
         chat: [...(p.extras.chat || []), { de: 'cortae', texto: `Boa notícia: o ${acougue(p.acougue_id).nome} aprovou o estorno de ${dinheiro(p.total)}. O valor volta pelo mesmo meio de pagamento.`, em }],
       });
@@ -375,12 +410,13 @@ document.addEventListener('click', async (e) => {
       }
     }
     if (acao === 'esgotar') {
-      await api.marcarEsgotado(id, el.dataset.loja, !esgotados.has(id));
+      const marcar = !grupoEsgotado(id);
+      for (const p of doGrupo(id)) await api.marcarEsgotado(p.id, el.dataset.loja, marcar);
     }
     if (acao === 'renovar') {
       renovados.add(id);
       try { localStorage.setItem(CHAVE_RENOVADOS, JSON.stringify([...renovados])); } catch { /* sem armazenamento */ }
-      toast('Renovação enviada. O CortaÊ confere e atualiza a validade.', 'ok');
+      toast('Renovação enviada. O CORTAÊ confere e atualiza a validade.', 'ok');
     }
     // Não espera o eco do tempo real: o cartão muda de coluna na hora do clique.
     await recarregar();
@@ -403,7 +439,7 @@ $som.addEventListener('click', () => ligarSom(true));
 document.addEventListener('pointerdown', () => { if (!somLiberado()) ligarSom(false); });
 
 document.getElementById('btn-zerar').addEventListener('click', async () => {
-  const ok = await confirmar({ titulo: 'Zerar a demonstração?', texto: 'Apaga pedidos, assinaturas, estoque e cadastros de parceiros, em todos os aparelhos.', ok: 'Zerar tudo', perigo: true });
+  const ok = await confirmar({ titulo: 'Zerar a demonstração?', texto: 'Apaga pedidos, assinaturas, estoque, cadastros de parceiros e de motoboys e o histórico de exemplo, em todos os aparelhos.', ok: 'Zerar tudo', perigo: true });
   if (!ok) return;
   await api.zerar();
   renovados.clear();

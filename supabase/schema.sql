@@ -60,7 +60,25 @@ create table if not exists public.parceiros (
   dados      jsonb not null default '{}'
 );
 
+-- Versão 0.5.0: cadastro dos motoboys (status em análise, aprovado, pendente ou recusado).
+create table if not exists public.motoboys (
+  id         uuid primary key default gen_random_uuid(),
+  criado_em  timestamptz not null default now(),
+  etapa      integer not null default 1,
+  status     text not null default 'cadastro' check (status in ('cadastro','analise','aprovado','pendente','recusado')),
+  dados      jsonb not null default '{}'
+);
+
+-- Versão 0.5.0: histórico de exemplo do painel gerencial (30 dias de pedidos fictícios numa linha só).
+create table if not exists public.historico_demo (
+  id         text primary key,
+  criado_em  timestamptz not null default now(),
+  pedidos    jsonb not null default '[]'
+);
+
 alter table public.pedidos enable row level security;
+alter table public.motoboys enable row level security;
+alter table public.historico_demo enable row level security;
 alter table public.esgotados enable row level security;
 alter table public.parceiros enable row level security;
 alter table public.assinaturas enable row level security;
@@ -75,7 +93,13 @@ create policy demo_aberta on public.esgotados for all to anon, authenticated usi
 drop policy if exists demo_aberta on public.parceiros;
 create policy demo_aberta on public.parceiros for all to anon, authenticated using (true) with check (true);
 
-grant select, insert, update, delete on public.pedidos, public.assinaturas, public.esgotados, public.parceiros to anon, authenticated;
+drop policy if exists demo_aberta on public.motoboys;
+create policy demo_aberta on public.motoboys for all to anon, authenticated using (true) with check (true);
+drop policy if exists demo_aberta on public.historico_demo;
+create policy demo_aberta on public.historico_demo for all to anon, authenticated using (true) with check (true);
+
+grant select, insert, update, delete on public.pedidos, public.assinaturas, public.esgotados, public.parceiros,
+  public.motoboys, public.historico_demo to anon, authenticated;
 
 -- Botão "zerar demo": apaga tudo e volta a numeração dos pedidos para 1.
 create or replace function public.zerar_demo() returns void
@@ -85,6 +109,8 @@ begin
   delete from public.assinaturas where true;
   delete from public.esgotados where true;
   delete from public.parceiros where true;
+  delete from public.motoboys where true;
+  delete from public.historico_demo where true;
   perform setval(pg_get_serial_sequence('public.pedidos', 'numero'), 1, false);
 end $$;
 grant execute on function public.zerar_demo() to anon, authenticated;
@@ -111,6 +137,14 @@ begin
   end;
   begin
     alter publication supabase_realtime add table public.parceiros;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.motoboys;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.historico_demo;
   exception when duplicate_object then null;
   end;
 end $$;

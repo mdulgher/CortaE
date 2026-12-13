@@ -1,11 +1,11 @@
 // "Seja parceiro": cadastro do açougue em 6 etapas (blueprint 4.1 e requisitos 4.2 do plano de negócio).
 // Tudo encenado: nenhum documento é enviado de verdade e os dados de exemplo são fictícios.
-import { db } from './db.js?v=0.4.3';
-import { BASE, CATEGORIAS, REQUISITOS, PLANOS_PARCEIRO, ETAPAS_PARCEIRO, TEMPERATURAS, EMPRESA, planoParceiro } from './catalogo.js?v=0.4.3';
-import { CONFIG } from './config.js?v=0.4.3';
-import { esc, dinheiro, iniciarTema, toast, vigiarErros } from './ui.js?v=0.4.3';
-import { dataDaqui } from './regras.js?v=0.4.3';
-import { ic, pintarIcones } from './icones.js?v=0.4.3';
+import { db } from './db.js?v=0.5.0';
+import { CORTES, KITS, OUTROS, CATEGORIAS, REQUISITOS, PLANOS_PARCEIRO, ETAPAS_PARCEIRO, TEMPERATURAS, EMPRESA, FRETE, planoParceiro } from './catalogo.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.5.0';
+import { esc, dinheiro, iniciarTema, toast, vigiarErros } from './ui.js?v=0.5.0';
+import { dataDaqui } from './regras.js?v=0.5.0';
+import { ic, pintarIcones } from './icones.js?v=0.5.0';
 
 vigiarErros();
 iniciarTema();
@@ -52,9 +52,9 @@ function etapa1() {
   return `
     <section class="cad-intro">
       <h2>Venda online sem abrir loja nova</h2>
-      <p>O CortaÊ leva os cortes do seu açougue para o celular de quem mora em Santos. Você cuida da carne; a gente cuida da vitrine, do pagamento, da entrega e do atendimento.</p>
+      <p>O CORTAÊ leva os cortes do seu açougue para o celular de quem mora em Santos. Você cuida da carne; a gente cuida da vitrine, do pagamento, da entrega e do atendimento.</p>
       <div class="vantagens">
-        <span>📱 Vitrine no app com selo de verificado</span><span>🛵 Entregadores CortaÊ</span>
+        <span>📱 Vitrine no app com selo de verificado</span><span>🛵 Entrega pelos motoboys cadastrados</span>
         <span>💳 Pagamento com antifraude e repasse</span><span>🔄 Clientes de assinatura</span>
       </div>
     </section>
@@ -68,7 +68,7 @@ function etapa1() {
         <label class="campo largo">Endereço<input name="endereco" required maxlength="120" value="${esc(d.endereco || '')}"></label>
         <label class="campo largo">Responsável legal<input name="responsavel" required maxlength="60" value="${esc(d.responsavel || '')}"></label>
       </div>
-      <p class="dica-painel">Atividade exigida: comércio varejista de carnes (CNAE 4722-9/01). Por enquanto o CortaÊ atende só Santos.</p>
+      <p class="dica-painel">Atividade exigida: comércio varejista de carnes (CNAE 4722-9/01). Por enquanto o CORTAÊ atende só Santos.</p>
       <div class="acoes-cad">
         <button type="button" class="btn btn-sec" data-acao="exemplo">Preencher com exemplo fictício</button>
         <button type="submit" class="btn btn-pri">Enviar inscrição ${ic('seta')}</button>
@@ -114,7 +114,7 @@ function etapa3() {
   return `
     <section class="cartao">
       <h2 class="subtitulo">3. Validação</h2>
-      <p class="dica-painel">Ponto de controle mais importante: o açougue só é ativado depois que o CortaÊ confere CNPJ, licença sanitária e origem inspecionada da carne.</p>
+      <p class="dica-painel">Ponto de controle mais importante: o açougue só é ativado depois que o CORTAÊ confere CNPJ, licença sanitária e origem inspecionada da carne.</p>
       <ul class="validacao" id="validacao">${CHECAGENS.map((c) => {
     const pend = c.pendencia && !corrigida;
     const feito = aprovado || (cad.dados.checado && !(c.pendencia && corrigida)); // item corrigido espera a reanálise
@@ -132,7 +132,7 @@ function htmlFimValidacao() {
     return `<div class="resultado pend">⚠ 1 pendência a corrigir. O analista avisou por e-mail.</div>
       <div class="acoes-cad"><button class="btn btn-ama" data-acao="corrigir">Corrigir e reenviar o manual</button></div>`;
   }
-  return '<div class="resultado">🔎 Equipe CortaÊ analisando os documentos…</div>';
+  return '<div class="resultado">🔎 Equipe CORTAÊ analisando os documentos…</div>';
 }
 async function rodarValidacao() {
   if (validando || cad.dados.validado) return;
@@ -155,20 +155,19 @@ async function rodarValidacao() {
 
 function etapa4() {
   const d = cad.dados;
-  const escolhido = d.plano || 'entrega';
+  const escolhido = planoParceiro(d.plano).id;
   const treino = d.treino || {};
   if (!d.contrato_em) {
     return `
       <section class="cartao">
         <h2 class="subtitulo">4. Contrato e treinamento</h2>
-        <p class="dica-painel">Escolha o plano. Valores de referência (planos do iFood citados no plano de negócio), a definir pelo grupo.</p>
+        <p class="dica-painel">Escolha o plano. Em todos, a entrega é feita pelos motoboys cadastrados no CORTAÊ.</p>
         <div class="planos-parc">${PLANOS_PARCEIRO.map((p) => `
           <button class="plano-parc ${escolhido === p.id ? 'ativo' : ''}" data-acao="plano" data-id="${p.id}">
             <b>Plano ${esc(p.nome)}</b>
-            <strong>${Math.round(p.comissao * 100)}%<small> por pedido</small></strong>
-            <span>+ ${String(p.pagOnline * 100).replace('.', ',')}% no pagamento online</span>
-            <span>Mensalidade ${dinheiro(p.mensalidade)} (vendas acima de R$ 1.800/mês)</span>
-            <span>🛵 ${esc(p.entrega)}</span>
+            <strong>${dinheiro(p.mensalidade)}<small> por mês</small></strong>
+            <span>${Math.round(p.comissao * 100)}% das carnes + ${Math.round(p.freteCortae * 100)}% do frete (${dinheiro(FRETE * p.freteCortae)} por entrega)</span>
+            ${p.beneficios.map((b) => `<span>✔︎ ${esc(b)}</span>`).join('')}
           </button>`).join('')}</div>
         <div class="termos">
           <h3>O que o contrato pede</h3>
@@ -176,7 +175,7 @@ function etapa4() {
             <li>✔︎ Manter a regularidade fiscal e sanitária enquanto estiver na plataforma</li>
             <li>✔︎ Comprar carne só de frigorífico com selo SIF, SISP ou SIM</li>
             <li>✔︎ Aceitar ou recusar pedidos em até ${CONFIG.ACEITE_SEGUNDOS / 60} min</li>
-            <li>✔︎ Entregar em embalagem térmica lacrada (padrão CortaÊ)</li>
+            <li>✔︎ Entregar em embalagem térmica lacrada (padrão CORTAÊ)</li>
             <li>✔︎ Aparecer no app com razão social e CNPJ (Decreto 7.962/2013)</li>
           </ul>
           <label class="aceite"><input type="checkbox" id="aceite"> Li e aceito o contrato de parceria (demonstração)</label>
@@ -188,7 +187,7 @@ function etapa4() {
   return `
     <section class="cartao">
       <h2 class="subtitulo">4. Contrato e treinamento</h2>
-      <div class="resultado ok">✍️ Contrato assinado · Plano ${esc(planoParceiro(d.plano).nome)} (${Math.round(planoParceiro(d.plano).comissao * 100)}%). O kit de embalagem térmica vai para o açougue.</div>
+      <div class="resultado ok">✍️ Contrato assinado · Plano ${esc(planoParceiro(d.plano).nome)} (${Math.round(planoParceiro(d.plano).comissao * 100)}% das carnes + ${dinheiro(planoParceiro(d.plano).mensalidade)}/mês). O kit de sacolas térmicas vai para o açougue.</div>
       <h3 class="tit-treino">Treinamento (${feitos} de ${TREINOS.length})</h3>
       <div class="docs-lista">${TREINOS.map((t) => `
         <div class="doc ${treino[t.id] ? 'ok' : ''}">
@@ -200,18 +199,24 @@ function etapa4() {
     </section>`;
 }
 
-const PADRAO_VITRINE = ['picanha', 'alcatra', 'fraldinha', 'costela', 'coxa', 'toscana', 'kit-churrasco', 'carvao'];
+const PADRAO_VITRINE = ['picanha', 'alcatra', 'fraldinha', 'costela', 'sobrecoxa', 'toscana', 'kit-churrasco', 'carvao'];
+// Itens que o parceiro pode pôr na vitrine: os cortes (preço do kg), os kits e os outros produtos.
+const ITENS_VITRINE = [
+  ...CORTES.map((c) => ({ b: c.b, nome: c.nome, cat: c.cat, preco: c.kg, sufixo: '/kg' })),
+  ...KITS.map((k) => ({ b: k.b, nome: k.nome, cat: 'kits', preco: k.preco, sufixo: '' })),
+  ...OUTROS.map((o) => ({ b: o.b, nome: o.nome, cat: 'outros', preco: o.preco, sufixo: '' })),
+];
 function etapa5() {
   const sel = new Set(cad.dados.vitrine || PADRAO_VITRINE);
   const horario = cad.dados.horario || '08:00 às 19:00';
   return `
     <section class="cartao">
       <h2 class="subtitulo">5. Montar a vitrine</h2>
-      <p class="dica-painel">Escolha os cortes, kits e outros produtos. O CortaÊ padroniza fotos e descrições e revisa a loja antes de publicar.</p>
+      <p class="dica-painel">Escolha os cortes, kits e outros produtos. O CORTAÊ padroniza fotos e descrições e revisa a loja antes de publicar.</p>
       <div class="vitrine-cats">${CATEGORIAS.map((c) => `
         <fieldset><legend>${c.icone} ${esc(c.nome)}</legend>
-          ${BASE.filter((b) => b.cat === c.id).map((b) => `
-            <label class="opc"><input type="checkbox" data-vitrine="${b.b}" ${sel.has(b.b) ? 'checked' : ''}> ${esc(b.nome)} <small>${dinheiro(b.preco)}</small></label>`).join('')}
+          ${ITENS_VITRINE.filter((b) => b.cat === c.id).map((b) => `
+            <label class="opc"><input type="checkbox" data-vitrine="${b.b}" ${sel.has(b.b) ? 'checked' : ''}> ${esc(b.nome)} <small>${dinheiro(b.preco)}${b.sufixo}</small></label>`).join('')}
         </fieldset>`).join('')}</div>
       <label class="campo horario">Horário de funcionamento
         <select id="horario">${['08:00 às 19:00', '07:00 às 20:00', '09:00 às 18:00'].map((h) => `<option ${h === horario ? 'selected' : ''}>${h}</option>`).join('')}</select></label>
@@ -230,21 +235,22 @@ function etapa6() {
   return `
     <section class="cartao sucesso">
       <span class="grande">🎉</span>
-      <h2>${esc(d.nome)} já está no CortaÊ!</h2>
-      <p>Loja publicada com selo de verificado, ${(d.vitrine || PADRAO_VITRINE).length} produtos e horário ${esc(d.horario || '08:00 às 19:00')}.</p>
+      <h2>${esc(d.nome)} já está no CORTAÊ!</h2>
+      <p>Cadastro concluído: selo de verificado, ${(d.vitrine || PADRAO_VITRINE).length} produtos e horário ${esc(d.horario || '08:00 às 19:00')}.</p>
+      <p class="aviso-demo">Demonstração das 6 etapas: na demo, o app mostra só os 3 açougues de exemplo.</p>
       <div class="acoes-cad centro">
         <a class="btn btn-pri" href="acougue.html">Abrir o painel do açougue</a>
-        <a class="btn btn-sec" href="index.html#/acougues">Ver no app</a>
+        <a class="btn btn-sec" href="motoboy.html">🛵 Seja entregador</a>
       </div>
     </section>
     <section class="cartao">
       <h2 class="subtitulo">6. Vender e renovar</h2>
       <div class="grade2">
         <div><h3>No dia a dia</h3><ul class="checklist">
-          <li>🔔 Aceitar pedidos em até ${CONFIG.ACEITE_SEGUNDOS / 60} min (depois disso a equipe CortaÊ é alertada)</li>
+          <li>🔔 Aceitar pedidos em até ${CONFIG.ACEITE_SEGUNDOS / 60} min (depois disso a equipe CORTAÊ é alertada)</li>
           <li>📦 Marcar no painel o corte que esgotou</li>
           <li>💬 Suporte ao parceiro pelo chat do painel</li>
-          <li>💰 Extrato de repasses: ${Math.round(pl.comissao * 100)}% de comissão + ${String(pl.pagOnline * 100).replace('.', ',')}% no pagamento online</li>
+          <li>💰 Extrato de repasses: ${Math.round(pl.comissao * 100)}% das carnes + ${Math.round(pl.freteCortae * 100)}% do frete; a parte do açougue na sacola térmica sai do repasse</li>
         </ul></div>
         <div><h3>Documentos acompanhados</h3><ul class="checklist">
           <li>📄 Alvará · vence em ${dataDaqui(300)}</li>
@@ -275,8 +281,8 @@ document.addEventListener('submit', async (e) => {
   const dados = Object.fromEntries(new FormData(e.target).entries());
   Object.keys(dados).forEach((k) => { dados[k] = String(dados[k]).trim(); });
   if (dados.cnpj.replace(/\D/g, '').length !== 14) { toast('O CNPJ precisa ter 14 números.', 'erro'); return; }
-  // Backstage da etapa 1: o CortaÊ confere se o endereço está na área atendida.
-  if (!/santos/i.test(dados.endereco)) { toast('Por enquanto o CortaÊ atende só Santos (SP). Confira o endereço.', 'erro'); return; }
+  // Backstage da etapa 1: o CORTAÊ confere se o endereço está na área atendida.
+  if (!/santos/i.test(dados.endereco)) { toast('Por enquanto o CORTAÊ atende só Santos (SP). Confira o endereço.', 'erro'); return; }
   const botao = e.target.querySelector('[type=submit]');
   botao.disabled = true;
   try {
@@ -324,7 +330,7 @@ document.addEventListener('click', async (e) => {
     if (acao === 'ir') await salvar({ etapa: Number(el.dataset.n) });
     if (acao === 'assinar') {
       if (!document.getElementById('aceite').checked) { toast('Marque "Li e aceito" para assinar.', 'erro'); el.disabled = false; return; }
-      await salvar({}, { plano: cad.dados.plano || 'entrega', contrato_em: new Date().toISOString() });
+      await salvar({}, { plano: planoParceiro(cad.dados.plano).id, contrato_em: new Date().toISOString() });
       toast('Contrato assinado. Açougue ativado no sistema e comissão definida.', 'ok');
     }
     if (acao === 'treino') await salvar({}, { treino: { ...(cad.dados.treino || {}), [id]: true } });
@@ -333,7 +339,7 @@ document.addEventListener('click', async (e) => {
       if (!vitrine.length) { toast('Escolha pelo menos um produto.', 'erro'); el.disabled = false; return; }
       const horario = document.getElementById('horario').value;
       const rev = document.getElementById('revisao');
-      rev.innerHTML = '<div class="resultado">📸 Equipe CortaÊ padronizando fotos e descrições…</div>';
+      rev.innerHTML = '<div class="resultado">📸 Equipe CORTAÊ padronizando fotos e descrições…</div>';
       await esperar(900);
       rev.innerHTML = '<div class="resultado">🔎 Revisando preços e horários…</div>';
       await esperar(900);

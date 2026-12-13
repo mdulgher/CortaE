@@ -1,6 +1,6 @@
 // Implementação Supabase: mesma interface do db-local.js, com tempo real entre aparelhos.
 // Schema em supabase/schema.sql. Sem login: a demo usa a chave pública e tabelas abertas (decisão do dono).
-import { agoraISO } from './relogio.js?v=0.4.3';
+import { agoraISO } from './relogio.js?v=0.5.0';
 
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 // Rede de segurança: recarrega a cada 5 s enquanto a tela está visível. Se o tempo real cair sem avisar
@@ -32,9 +32,9 @@ export async function criar(CONFIG) {
   const sincronizar = () => avisar({ tabela: '*', tipo: 'sync' });
 
   const canal = sb.channel('cortae-demo');
-  for (const tabela of ['pedidos', 'assinaturas', 'esgotados', 'parceiros']) {
+  for (const tabela of ['pedidos', 'assinaturas', 'esgotados', 'parceiros', 'motoboys', 'historico_demo']) {
     canal.on('postgres_changes', { event: '*', schema: 'public', table: tabela }, (pl) => {
-      avisar({ tabela, tipo: String(pl.eventType).toLowerCase(), registro: pl.new });
+      avisar({ tabela: tabela === 'historico_demo' ? 'historico' : tabela, tipo: String(pl.eventType).toLowerCase(), registro: pl.new });
     });
   }
   canal.on('broadcast', { event: 'reset' }, () => avisar({ tabela: '*', tipo: 'reset' }));
@@ -128,6 +128,31 @@ export async function criar(CONFIG) {
       const c = ok(await sb.from('parceiros').update(campos).eq('id', id).select().single());
       avisar({ tabela: 'parceiros', tipo: 'update', registro: c });
       return c;
+    },
+
+    async listarMotoboys() {
+      return ok(await sb.from('motoboys').select('*').order('criado_em', { ascending: false }).limit(100));
+    },
+    async criarMotoboy(dados) {
+      const m = ok(await sb.from('motoboys').insert({ etapa: 1, status: 'cadastro', ...dados }).select().single());
+      avisar({ tabela: 'motoboys', tipo: 'insert', registro: m });
+      return m;
+    },
+    async atualizarMotoboy(id, campos) {
+      const m = ok(await sb.from('motoboys').update(campos).eq('id', id).select().single());
+      avisar({ tabela: 'motoboys', tipo: 'update', registro: m });
+      return m;
+    },
+
+    // Histórico de exemplo do painel gerencial: uma linha só, com a lista de pedidos fictícios de 30 dias.
+    async listarHistorico() {
+      const linha = ok(await sb.from('historico_demo').select('pedidos').eq('id', 'demo').maybeSingle());
+      return linha?.pedidos || [];
+    },
+    async gravarHistorico(lista) {
+      if (lista?.length) ok(await sb.from('historico_demo').upsert({ id: 'demo', pedidos: lista }));
+      else ok(await sb.from('historico_demo').delete().eq('id', 'demo'));
+      avisar({ tabela: 'historico', tipo: 'update' });
     },
 
     async zerar() {

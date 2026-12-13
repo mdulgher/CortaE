@@ -1,7 +1,7 @@
 // Regras do serviço usadas pelas três telas (pontos críticos do blueprint da Karla).
-import { CONFIG } from './config.js?v=0.4.3';
-import { agora } from './relogio.js?v=0.4.3';
-import { esc } from './ui.js?v=0.4.3';
+import { CONFIG } from './config.js?v=0.5.0';
+import { agora } from './relogio.js?v=0.5.0';
+import { esc } from './ui.js?v=0.5.0';
 
 // Prazo máximo de aceite: segundos que faltam (negativo = estourou).
 export function segundosParaAceite(p) {
@@ -26,10 +26,28 @@ export function minutosDeEntrega(p) {
   return Math.max(1, Math.round((new Date(p.entregue_em) - new Date(p.criado_em)) / 60000));
 }
 
+// Motivos de reclamação (script 0.5, item 6: entraram atraso, qualidade, embalagem e atendimento do entregador).
 export const MOTIVOS = {
   temperatura: 'Carne chegou fora da temperatura',
   faltou: 'Faltou item ou veio errado',
+  atraso: 'Atraso na entrega',
+  qualidade: 'Qualidade da carne',
+  embalagem: 'Embalagem ou lacre violado',
+  entregador: 'Atendimento do entregador',
 };
+
+// ---------- Tickets de atendimento (painel gerencial) ----------
+// Um ticket abre quando o cliente reclama ou toca em "Falar com uma pessoa" no chat, e fecha com o estorno
+// aprovado ou com a resposta da equipe. Fica em pedido.extras.tickets.
+export const ticketAberto = (p) => (p.extras?.tickets || []).find((t) => !t.fechado_em) || null;
+export function abrirTicket(p, origem, motivo, em) {
+  const lista = p.extras?.tickets || [];
+  if (lista.some((t) => !t.fechado_em)) return lista; // um ticket aberto por pedido
+  return [...lista, { id: `${p.numero}-${lista.length + 1}`, origem, motivo, aberto_em: em }];
+}
+export function fecharTickets(p, como, em) {
+  return (p.extras?.tickets || []).map((t) => (t.fechado_em ? t : { ...t, fechado_em: em, como }));
+}
 
 export function estrelas(n, classe = '') {
   const cheia = Math.round(n);

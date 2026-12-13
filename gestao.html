@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!-- Aplica o tema salvo antes de desenhar, para a tela não piscar no tema do sistema -->
+  <script>try { var t = localStorage.getItem('cortae.tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Painel gerencial · CORTAÊ</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Figtree:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css?v=0.5.0">
+  <link rel="stylesheet" href="css/painel.css?v=0.5.0">
+  <link rel="stylesheet" href="css/blueprint.css?v=0.5.0">
+  <link rel="stylesheet" href="css/gestao.css?v=0.5.0">
+</head>
+<body>
+  <header class="barra-topo">
+    <div class="marca-painel">
+      <img class="marca-badge" src="img/logo.jpg" alt="CORTAÊ">
+      <h1>Gestão<small>Painel gerencial de qualidade</small></h1>
+    </div>
+    <div class="filtros-g">
+      <label class="seletor"><select id="f-periodo" aria-label="Período">
+        <option value="1">Hoje</option>
+        <option value="7">Últimos 7 dias</option>
+        <option value="30" selected>Últimos 30 dias</option>
+      </select></label>
+      <label class="seletor"><select id="f-acougue" aria-label="Açougue">
+        <option value="todos">Todos os açougues</option>
+      </select></label>
+    </div>
+    <div class="topo-acoes">
+      <span class="cont-g" title="Cadastros de motoboy em análise">🛵 <span class="cont" id="cont-analise"></span></span>
+      <button class="btn btn-ama" data-acao="historico">Carregar histórico de exemplo</button>
+      <button class="icone-btn" data-tema-btn></button>
+      <button class="icone-btn" data-acao="zerar" title="Zerar demonstração" aria-label="Zerar demonstração"><span data-ic="reiniciar"></span></button>
+    </div>
+  </header>
+  <main class="gestao" id="corpo"></main>
+  <script type="module" src="js/gestao.js?v=0.5.0"></script>
+</body>
+</html>

@@ -308,3 +308,67 @@ section { display: grid; gap: 12px; min-width: 0; }
 .end-livre b { color: var(--acento); }
 .end-msg { color: var(--muted); font-weight: 500; min-height: 1.2em; }
 .end [hidden] { display: none; }
+
+/* ---------- Versão 0.5.0 (script da Karla): cartão com seletor e "Adicionar compra" ---------- */
+.prod-v5 { grid-template-columns: 60px minmax(0, 1fr); align-items: start; row-gap: 10px; }
+.prod-v5 .compra { grid-column: 1 / -1; }
+.compra { display: grid; gap: 8px; }
+.compra-preco { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.compra-preco .preco { font-size: 1.08rem; margin: 0; }
+.compra-preco small { color: var(--muted); font-size: .8rem; }
+.no-carrinho { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; font-weight: 650; color: var(--verde, #1f7a4a); background: var(--verde-suave); border-radius: 999px; padding: 2px 9px; }
+.no-carrinho .ic { width: 14px; height: 14px; }
+.compra-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.compra-acoes .qtd { flex: none; }
+.bandejas { display: inline-flex; gap: 4px; background: var(--papel); border-radius: 999px; padding: 3px; justify-self: start; }
+.bandejas button { border: 0; background: transparent; border-radius: 999px; padding: 5px 14px; font: inherit; font-size: .86rem; font-weight: 600; color: var(--muted); }
+.bandejas button.ativo { background: var(--surface); color: var(--texto, inherit); box-shadow: 0 1px 3px rgba(74, 28, 20, .15); }
+.kit-contem { font-size: .8rem; }
+.patrocinado { font-size: .68rem; font-weight: 650; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--linha); border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+.selo-destaque { font-size: .72rem; font-weight: 650; color: #6b4a00; background: #f6d27a; border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+
+/* Botão "Adicionar compra": pílula vinho, carrinho com "+" em branco, linha fina, texto em branco */
+.btn-compra {
+  flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  border: 0; border-radius: 999px; padding: 9px 18px 9px 14px; color: #fff; cursor: pointer;
+  background: linear-gradient(180deg, #b3141c 0%, #8a0b12 100%);
+  box-shadow: 0 3px 8px rgba(120, 10, 16, .28), inset 0 1px 0 rgba(255, 255, 255, .18);
+  font: inherit; font-weight: 700; font-size: .98rem; letter-spacing: .01em; line-height: 1.1;
+}
+.btn-compra .bc-ico { display: grid; place-items: center; }
+.btn-compra .bc-ico .ic { width: 24px; height: 24px; stroke-width: 2.2; }
+.btn-compra .bc-linha { width: 1.5px; align-self: stretch; background: rgba(255, 255, 255, .45); border-radius: 2px; }
+.btn-compra .bc-txt { white-space: nowrap; }
+.btn-compra:active { transform: scale(.97); }
+@media (hover: hover) { .btn-compra:hover { filter: brightness(1.08); } }
+.dest .compra-acoes { flex-direction: column; align-items: stretch; gap: 6px; }
+.dest .compra-acoes .qtd { justify-content: space-between; }
+.dest .btn-compra { padding: 8px 10px; font-size: .84rem; gap: 6px; }
+.dest .btn-compra .bc-ico .ic { width: 18px; height: 18px; }
+.dest .bandejas button { padding: 4px 9px; font-size: .78rem; }
+.dest { flex-basis: 172px; }
+.badge.pulo { animation: pulo .45s ease; }
+@keyframes pulo { 40% { transform: scale(1.45); } }
+@media (prefers-reduced-motion: reduce) { .badge.pulo { animation: none; } }
+
+.resumo-nota { display: block; color: var(--muted); font-size: .76rem; font-weight: 400; max-width: 30ch; }
+.cupom-linha { color: var(--verde, #1f7a4a); font-weight: 650; }
+.cupom-form { display: flex; gap: 8px; }
+.cupom-form input { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--linha); background: var(--surface); color: inherit; font: inherit; text-transform: uppercase; }
+.cupom-ajuda { display: block; color: var(--muted); font-size: .8rem; margin-top: 6px; }
+.barra-meses { display: block; margin-top: 6px; }
+.entregador { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 16px; background: var(--papel); }
+.entregador .ico { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--acento); }
+.entregador small { display: block; color: var(--muted); font-size: .8rem; }
+
+/* Calculadoras */
+.calc-atalhos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.calc-atalhos .conheca { margin: 0; }
+.calc-topo-solto { margin: 4px 2px 0; }
+.opcoes-familia { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.opcao-familia { display: grid; gap: 10px; align-content: start; }
+.opcao-familia h3 { font-family: var(--f-display); font-size: 1.15rem; }
+.grupo-familia { display: grid; gap: 6px; }
+.grupo-familia > small { color: var(--muted); font-weight: 650; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
+.economia { color: var(--verde, #1f7a4a); font-weight: 650; font-size: .88rem; }
+.convite-assin { border: 1.5px dashed var(--mostarda, #f2b53a); }

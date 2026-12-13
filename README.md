@@ -1,9 +1,9 @@
-# CortaÊ — Escolha. Peça. Receba!
+# CORTAÊ — Escolha. Peça. Receba!
 
 Demonstração de um app de pedidos de carne de açougues parceiros, feita para o **TCC da Karla**.
 Não é um produto: serve para a apresentação e depois será descartada.
 
-É uma **página web responsiva**, aberta no **Safari do celular** (não é app de loja). Tem três telas e uma página extra:
+É uma **página web responsiva**, aberta no **Safari do celular** (não é app de loja). Tem três telas e três páginas extras:
 
 | Tela | Endereço | Onde abrir na apresentação |
 |---|---|---|
@@ -11,11 +11,37 @@ Não é um produto: serve para a apresentação e depois será descartada.
 | Painel do açougue | `acougue.html` | notebook ou tablet de quem faz o açougue |
 | Monitor ao vivo | `monitor.html` | TV (notebook ligado por HDMI), em tela cheia (botão de tela cheia, no canto de cima) |
 | Seja parceiro | `parceiro.html` | notebook: cadastro do açougue em 6 etapas |
+| Seja entregador | `motoboy.html` | celular: cadastro do motoboy em 7 etapas |
+| Painel gerencial | `gestao.html` | notebook da equipe: indicadores com semáforo (PIN da demo: 2026) |
 
-O fluxo da demo: o cliente escolhe o açougue e os produtos, paga (simulado: Pix, cartão ou dinheiro) e acompanha o pedido.
+O fluxo da demo: o cliente escolhe o açougue e os produtos, paga (simulado: Pix, cartão ou vale-alimentação) e acompanha o pedido.
 O açougue recebe o pedido com aviso sonoro, aceita e marca "saiu para entrega"; daí o motoboy anda sozinho no mapa
 por 30 segundos até "entregue". A TV mostra tudo ao vivo. Há também kits (produto comum) e assinatura (plano, frequência
 e dia, sem cobrança).
+
+### Script da Karla v0.5 (2026-12-12, versão 0.5.0)
+
+- **Só 3 açougues** em todas as telas; o cadastro de parceiro é só demonstração e não cria um 4º.
+- **Botão "Adicionar compra"** com seletor − 1 + em cada produto; o aviso diz "2× Filé mignon (1 kg) no carrinho".
+- **Catálogo novo** (`js/catalogo.js`): 16 cortes em bandejas de 500 g e 1 kg e 5 kits, mesmo preço nos 3 açougues.
+  Frete fixo de R$ 9 (R$ 7,20 para o motoboy e R$ 1,80 para o CORTAÊ). Sacola térmica com custo dividido em três
+  partes (cliente, açougue e CORTAÊ): P abaixo de 3 kg, M de 3 a 4 kg, G acima de 4 kg até 8 kg (acima disso, uma G a
+  cada 8 kg). Pagamento por Pix, cartão ou vale-alimentação.
+- **Assinatura** de qualquer kit, mensal ou quinzenal (meio kit em cada entrega), com taxa de serviço, cupom
+  BEMVINDO10 (R$ 10 na 1ª cobrança) e presente aos **12 meses de assinatura** ("Simular 12 meses seguidos" na demo).
+- **Calculadoras:** churrasco (400 g por adulto, 200 g por criança; sobrecoxa no lugar da asinha) e "Carne da semana"
+  (`#/familia`): pessoas e período, com o kit pronto mais próximo e a opção de montar com cortes avulsos.
+- **Repasse:** 10% de comissão só sobre as carnes, 20% do frete e a parte do açougue na sacola; plano Básico (R$ 100)
+  ou Destaque (R$ 150, topo das buscas como patrocinado). O "despachar" escolhe um motoboy, que aparece no app, no
+  painel e na TV.
+- **Seja entregador** (`motoboy.html`): inscrição, documentos (Lei 12.009/2009: 21 anos e CNH A há 2 anos, com EAR),
+  moto, repasse, disponibilidade, treinamento e termo (LGPD) e validação. A gestão aprova, pede ajuste ou recusa.
+- **Painel gerencial** (`gestao.html`): reclamações, devoluções, tickets em até 24 h, entregas no prazo (45 min) e
+  nota média, com semáforo (faixas em `js/metas.js`), filtros por período e açougue, tabelas por açougue e por
+  entregador e tickets abertos. "Carregar histórico de exemplo" grava 30 dias fictícios (tabela `historico_demo`),
+  que não aparecem nas outras telas. Os tickets abrem quando o cliente reclama ou pede para falar com uma pessoa.
+- Pontos que o script deixou em aberto ou que precisaram de uma escolha estão na nota do projeto no cofre, para
+  avisar o grupo.
 
 ### O que veio do plano de negócio da Karla (PDF "CORTAE_plano_de_negocio_blueprint v1", 2026-11-24)
 
@@ -25,14 +51,14 @@ Blueprint do pedido, com os pontos críticos de cada etapa:
   A página do açougue mostra razão social, CNPJ, licença sanitária e origem da carne (Decreto 7.962/2013), tudo fictício.
 - **Pagar:** checagem antifraude, aprovação e confirmação por e-mail, encenadas.
 - **Acompanhar:** avisos no estilo push. Há um prazo máximo de aceite (`ACEITE_SEGUNDOS`, 1 min); se estourar, o painel
-  e a TV alertam a equipe CortaÊ.
+  e a TV alertam a equipe CORTAÊ.
 - **Receber:** embalagem térmica lacrada, temperatura na entrega (até 4 °C) e o botão "Recebi e conferi".
 - **Avaliar e voltar:** nota do açougue e da entrega, que muda a nota do açougue no app. Também chat de atendimento e
   reclamação; o açougue aprova o estorno, que sai do repasse. Há ainda "Pedir de novo" e um lembrete de recompra.
 - **Recusa:** um pedido pago e recusado mostra o estorno automático.
 - **Painel:** abas Estoque, Repasse (comissão do plano, taxa do pagamento online e conciliação) e Documentos
   (vencimentos com aviso 30 dias antes e temperaturas da CVS 3/2026).
-- **Cliente:** tela "Sobre o CortaÊ", com missão, visão, valores e o porquê do nome.
+- **Cliente:** tela "Sobre o CORTAÊ", com missão, visão, valores e o porquê do nome.
 
 Blueprint do cadastro do parceiro (`parceiro.html`): inscrição, envio de documentos, validação (com uma pendência a
 corrigir), contrato com escolha do plano e treinamento, vitrine e loja ativa. O açougue novo aparece na lista do app.
@@ -50,8 +76,8 @@ corrigir), contrato com escolha do plano e treinamento, vitrine e loja ativa. O 
   sal grosso, pão de alho e farofa, já em embalagens e preço. Corte esgotado vira o substituto. "Pôr tudo no
   carrinho" monta o pedido. Regras em `CHURRASCO` e `calcularChurrasco` (`js/catalogo.js`).
 
-Comissões e mensalidades usam os planos do iFood citados no PDF (Básico 12%, Entrega 23%, mais 3,2% no pagamento online).
-São só referência: o valor final é decisão do grupo.
+Os prazos semestral e anual e o kit de presente ao renovar foram substituídos na 0.5.0 pela assinatura mensal ou
+quinzenal com presente aos 12 meses (script v0.5).
 
 ## Como funciona por dentro
 
@@ -91,7 +117,7 @@ node ferramentas/servidor.mjs
 ```
 
 Abra `http://localhost:5173`, `http://localhost:5173/acougue.html`, `http://localhost:5173/monitor.html` e
-`http://localhost:5173/parceiro.html` em abas do mesmo navegador (com `?fonte=local` enquanto o Supabase estiver pausado).
+`http://localhost:5173/parceiro.html` (e `motoboy.html` e `gestao.html`) em abas do mesmo navegador (com `?fonte=local` enquanto o Supabase estiver pausado).
 
 ## Ligar o Supabase (para usar em aparelhos diferentes)
 
@@ -129,7 +155,7 @@ O Supabase Free só deixa restaurar pelo painel um projeto pausado há menos de 
   Por garantia, no iPhone: Ajustes → Tela e Brilho → Bloqueio Automático → Nunca; no Windows da TV e do painel, tela e suspensão em "Nunca".
 - Se o celular bloquear ou a rede piscar, as telas se acertam sozinhas em até 5 segundos (não precisa recarregar).
 - Testar a internet do local: as três telas precisam dela (Supabase e mapa).
-- **Antes de publicar uma mudança, subir a versão:** `node ferramentas/versao.mjs 0.3.2` (troca o `RELEASE` e o `?v=` de
+- **Antes de publicar uma mudança, subir a versão:** `node ferramentas/versao.mjs 0.5.1` (troca o `RELEASE` e o `?v=` de
   todos os arquivos). Sem isso, o Safari pode misturar arquivo novo com velho do cache e o app fica em branco (aconteceu em
   2026-11-26 na 0.3.0). Se mesmo assim a tela não desenhar em 8 s, o app mostra um botão "Recarregar".
 - **Depois de publicar uma mudança**, o navegador pode guardar a versão antiga por até **10 minutos** (cache do GitHub Pages).
@@ -137,4 +163,4 @@ O Supabase Free só deixa restaurar pelo painel um projeto pausado há menos de 
 
 ## No ar
 
-https://mdulgher.github.io/CortaE/ · [painel do açougue](https://mdulgher.github.io/CortaE/acougue.html) · [monitor da TV](https://mdulgher.github.io/CortaE/monitor.html)
+https://mdulgher.github.io/CortaE/ · [painel do açougue](https://mdulgher.github.io/CortaE/acougue.html) · [monitor da TV](https://mdulgher.github.io/CortaE/monitor.html) · [seja entregador](https://mdulgher.github.io/CortaE/motoboy.html) · [painel gerencial](https://mdulgher.github.io/CortaE/gestao.html)

@@ -1,23 +1,25 @@
 // App do cliente (celular): catálogo, carrinho, pedido, acompanhamento e assinatura.
-import { db, novoId } from './db.js?v=0.4.3';
-import { CONFIG } from './config.js?v=0.4.3';
+import { db, novoId } from './db.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.5.0';
 import {
-  ACOUGUES, CATEGORIAS, PRODUTOS, PLANOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
+  ACOUGUES, CATEGORIAS, PRODUTOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
   EMPRESA, acougue, produto, plano, frequencia, notaAcougue, temperaturaEntrega, substituto,
-  PRAZOS, prazo, precoAssinatura, calcularChurrasco,
-} from './catalogo.js?v=0.4.3';
+  precoAssinatura, contaAssinatura, calcularChurrasco, calcularFamilia, FAMILIA, KITS, kit, avulsoDoKit,
+  FRETE, embalagem, kgCarnes, planoParceiro, CUPOM, BRINDE_MESES, brindeDe, PAGAMENTOS, MOTOBOYS_EXEMPLO,
+} from './catalogo.js?v=0.5.0';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, minutosDeEntrega, MOTIVOS, estrelas, htmlAvaliacao,
-} from './regras.js?v=0.4.3';
+  abrirTicket,
+} from './regras.js?v=0.5.0';
 import {
   esc, dinheiro, hora, iniciarTema, atualizarBotoesTema, toast, confirmar, vigiarErros, manterTelaAcesa,
-} from './ui.js?v=0.4.3';
-import { htmlTimeline } from './timeline.js?v=0.4.3';
-import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.4.3';
-import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.4.3';
-import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.4.3';
-import { ic, pintarIcones } from './icones.js?v=0.4.3';
-import { agora } from './relogio.js?v=0.4.3';
+} from './ui.js?v=0.5.0';
+import { htmlTimeline } from './timeline.js?v=0.5.0';
+import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.0';
+import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.0';
+import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.0';
+import { ic, pintarIcones } from './icones.js?v=0.5.0';
+import { agora } from './relogio.js?v=0.5.0';
 
 vigiarErros();
 iniciarTema();
@@ -36,6 +38,9 @@ const LS = {
 };
 let cliente = LS.get('cortae.cliente', null);
 let carrinho = LS.get('cortae.carrinho', { acougue_id: null, itens: {} });
+// Carrinho de antes da 0.5 pode ter produtos que saíram do catálogo (asinha, lombo, bandejas antigas): tira.
+Object.keys(carrinho.itens || {}).forEach((id) => { if (!produto(id)) delete carrinho.itens[id]; });
+if (!Object.keys(carrinho.itens || {}).length) carrinho = { acougue_id: null, itens: {} };
 let pedidos = [];
 let assinaturas = [];
 let esgotados = new Set();
@@ -48,8 +53,10 @@ let slideTimer = null;
 const statusVistos = new Map();
 let pronto = false;          // dados carregados: antes disso, os botões que gravam esperam
 let enderecoDigitado = null; // o que a pessoa digitou no carrinho e ainda não enviou
-const escolha = { pagamento: 'pix', plano: 'churrasco', prazo: 'anual', freq: 'quinzenal', dia: 6, acougue: 'boi' };
+const escolha = { pagamento: 'pix', kit: 'kit-casal', freq: 'mensal', dia: 6, acougue: 'boi', pagAssin: 'pix', cupom: '', cupomOk: false };
 const festa = { adultos: 10, criancas: 0, acougue: 'prime' }; // calculadora de churrasco
+const casa = { pessoas: 2, mais: false, adultos: 2, criancas: 0, periodo: 'semana', refeicoes: 1, acougue: 'casa' }; // calculadora da família
+const sel = {}; // escolha em cada cartão de produto: { g: bandeja, qtd }, por grupo
 
 const round2 = (v) => Math.round(v * 100) / 100;
 const totalItens = () => Object.values(carrinho.itens).reduce((s, q) => s + q, 0);
@@ -71,7 +78,7 @@ function rota() {
 const ABA_DE = {
   inicio: 'inicio', acougues: 'inicio', acougue: 'inicio', busca: 'inicio', carrinho: 'inicio',
   categorias: 'categorias', categoria: 'categorias', pedido: 'pedidos', pedidos: 'pedidos', ajuda: 'pedidos',
-  assinatura: 'assinatura', conta: 'conta', sobre: 'conta', churrasco: 'inicio',
+  assinatura: 'assinatura', conta: 'conta', sobre: 'conta', churrasco: 'inicio', familia: 'inicio',
 };
 
 function render() {
@@ -107,7 +114,7 @@ function topoGrande() {
         <a class="icone-btn" href="#/conta" aria-label="Minha conta">${ic('menu')}</a>
         <button class="icone-btn" data-tema-btn></button>
       </div>
-      <img class="logo-img" src="img/logo.jpg" alt="CortaÊ — Escolha. Peça. Receba!">
+      <img class="logo-img" src="img/logo.jpg" alt="CORTAÊ — Escolha. Peça. Receba!">
       <div class="topo-acoes">
         <a class="icone-btn" href="#/pedidos" aria-label="Meus pedidos">${ic('sino')}</a>
         ${botaoCarrinho}
@@ -136,13 +143,54 @@ function atualizarBadge() {
 }
 
 // ---------- Pedaços reutilizados ----------
+// "− +" de cada item do carrinho (continua como antes da 0.5).
 function controle(id) {
   const q = carrinho.itens[id] || 0;
-  if (!q && esgotados.has(id)) return '<span class="tag-esgotado">Esgotado</span>';
-  if (!q) return `<button class="add" data-acao="add" data-id="${id}" aria-label="Adicionar">${ic('mais')}</button>`;
+  if (!q) return esgotados.has(id) ? '<span class="tag-esgotado">Esgotado</span>' : '';
   return `<div class="qtd">
     <button data-acao="menos" data-id="${id}" aria-label="Diminuir">${ic('menos')}</button><span>${q}</span>
     <button data-acao="add" data-id="${id}" aria-label="Aumentar">${ic('mais')}</button></div>`;
+}
+
+// ---------- Cartão do produto: escolher a quantidade e só então "Adicionar compra" (script 0.5, item 2) ----------
+const doGrupo = (grupo) => PRODUTOS.filter((p) => p.grupo === grupo);
+// Um cartão por grupo: o corte aparece uma vez só, com a escolha de bandeja de 500 g ou 1 kg.
+const porGrupo = (lista) => lista.filter((p, i) => lista.findIndex((x) => x.grupo === p.grupo) === i);
+function escolhaDe(grupo) {
+  if (!sel[grupo]) sel[grupo] = { g: doGrupo(grupo).length > 1 ? 1000 : null, qtd: 1 };
+  return sel[grupo];
+}
+function produtoEscolhido(grupo) {
+  const e = escolhaDe(grupo);
+  const lista = doGrupo(grupo);
+  return lista.find((p) => p.g === e.g) || lista[0];
+}
+const botaoComprar = (grupo) => `
+  <button class="btn-compra" data-acao="comprar" data-grupo="${grupo}">
+    <span class="bc-ico">${ic('carrinhomais')}</span><span class="bc-linha" aria-hidden="true"></span><span class="bc-txt">Adicionar compra</span>
+  </button>`;
+function htmlCompra(grupo) {
+  const lista = doGrupo(grupo);
+  const p = produtoEscolhido(grupo);
+  const e = escolhaDe(grupo);
+  const noCarrinho = lista.filter((x) => carrinho.itens[x.id])
+    .map((x) => (lista.length > 1 ? `${carrinho.itens[x.id]} × ${x.g === 1000 ? '1 kg' : '500 g'}` : `${carrinho.itens[x.id]}`));
+  const bandejas = lista.length > 1 ? `<div class="bandejas" role="group" aria-label="Tamanho da bandeja">${lista.map((x) => `
+    <button class="${x.id === p.id ? 'ativo' : ''}" data-acao="bandeja" data-grupo="${grupo}" data-g="${x.g}" aria-pressed="${x.id === p.id}">${x.g === 1000 ? '1 kg' : '500 g'}</button>`).join('')}</div>` : '';
+  const comprar = esgotados.has(p.id)
+    ? `<span class="tag-esgotado">Esgotado</span>${htmlSugestao(p.id)}`
+    : `<div class="compra-acoes">
+        <div class="qtd" aria-label="Quantidade">
+          <button data-acao="sel-menos" data-grupo="${grupo}" aria-label="Diminuir quantidade">${ic('menos')}</button><span>${e.qtd}</span>
+          <button data-acao="sel-mais" data-grupo="${grupo}" aria-label="Aumentar quantidade">${ic('mais')}</button>
+        </div>
+        ${botaoComprar(grupo)}
+      </div>`;
+  return `
+    ${bandejas}
+    <div class="compra-preco"><span class="preco">${dinheiro(p.preco)}</span>${p.precoKg ? `<small>${dinheiro(p.precoKg)}/kg</small>` : ''}
+      ${noCarrinho.length ? `<span class="no-carrinho">${ic('carrinho', 'ic-mini')} No carrinho: ${noCarrinho.join(', ')}</span>` : ''}</div>
+    ${comprar}`;
 }
 
 // Corte esgotado: o app sugere um substituto (ponto crítico da etapa 2 do blueprint).
@@ -154,18 +202,19 @@ function htmlSugestao(id) {
   return `<button class="sugestao" data-acao="add" data-id="${s.id}">Sugestão: <b>${esc(s.nome)}</b>${outraLoja} · ${dinheiro(s.preco)} ${ic('mais', 'ic-mini')}</button>`;
 }
 
-function cartaoProduto(p, mostrarLoja = false) {
+const patrocinado = (p) => planoParceiro(acougue(p.acougue).plano).id === 'destaque';
+function cartaoProduto(p, mostrarLoja = false, marcarPatrocinado = false) {
+  const descricao = p.kit ? `<small>${esc(p.peso)}</small><small class="kit-contem">${esc(p.contem)}</small>`
+    : p.precoKg ? '<small>Bandeja de 500 g ou 1 kg</small>' : `<small>${esc(p.peso)}</small>`;
   return `
-    <div class="prod ${esgotados.has(p.id) ? 'prod-esgotado' : ''}">
+    <div class="prod prod-v5">
       <div class="prod-ico cat-${p.cat}">${icoProduto(p)}</div>
       <div class="prod-info">
         <strong>${esc(p.nome)}</strong>
-        <small>${esc(p.peso)}</small>
-        ${mostrarLoja ? `<small class="loja-nome">${esc(acougue(p.acougue).nome)}</small>` : ''}
-        <span class="preco">${dinheiro(p.preco)}</span>
-        ${htmlSugestao(p.id)}
+        ${descricao}
+        ${mostrarLoja ? `<small class="loja-nome">${esc(acougue(p.acougue).nome)}${marcarPatrocinado && patrocinado(p) ? ' <span class="patrocinado">Patrocinado</span>' : ''}</small>` : ''}
       </div>
-      <div data-ctl="${p.id}">${controle(p.id)}</div>
+      <div class="compra" data-compra="${p.grupo}">${htmlCompra(p.grupo)}</div>
     </div>`;
 }
 
@@ -174,7 +223,7 @@ function cartaoLoja(a) {
     <a class="loja" href="#/acougue/${a.id}">
       <div class="ico">${a.icone}</div>
       <div>
-        <strong>${esc(a.nome)} <span class="verificado" title="Parceiro verificado">✔︎</span></strong>
+        <strong>${esc(a.nome)} <span class="verificado" title="Parceiro verificado">✔︎</span>${a.plano === 'destaque' ? ' <span class="selo-destaque">★ Destaque</span>' : ''}</strong>
         <small>${esc(a.desc)}</small>
         ${meta(a)}
       </div>
@@ -233,9 +282,9 @@ function inicio() {
             <img src="img/banner-carne.jpg" alt="">
           </div>
           <div class="slide slide-2">
-            <h3>Assine e <b>ganhe um kit</b></h3>
-            <p>Anual 10% mais barato e Kit Churrasco de presente ao renovar.</p>
-            <a class="btn btn-pri" href="#/assinatura">Ver promoção</a>
+            <h3>12 meses de <b>assinatura</b></h3>
+            <p>Assine qualquer kit e ganhe o pegador de carne CORTAÊ.</p>
+            <a class="btn btn-pri" href="#/assinatura">Ver assinatura</a>
             <span class="arte">${ic('ciclo')}</span>
           </div>
           <div class="slide slide-3">
@@ -247,7 +296,10 @@ function inicio() {
         </div>
         <div class="pontos" id="pontos"><i class="ativo"></i><i></i><i></i></div>
       </div>
-      <a class="conheca calc-atalho" href="#/churrasco"><span><b>🔥 Calculadora de churrasco</b><small>Quanto de carne, carvão e acompanhamentos pedir</small></span>${ic('seta')}</a>
+      <div class="calc-atalhos">
+        <a class="conheca calc-atalho" href="#/churrasco"><span><b>🔥 Churrasco</b><small>Carne, carvão e acompanhamentos</small></span>${ic('seta')}</a>
+        <a class="conheca calc-atalho" href="#/familia"><span><b>🏠 Carne da semana</b><small>Quanto a sua casa precisa</small></span>${ic('seta')}</a>
+      </div>
       <section>
         <div class="secao-titulo"><h2>Açougues Parceiros</h2><a href="#/acougues">Ver todos →</a></div>
         <div class="lojas-h">
@@ -262,12 +314,12 @@ function inicio() {
               <div class="prod-ico cat-${p.cat}">${icoProduto(p)}</div>
               <strong>${esc(p.nome)}</strong>
               <small>${esc(acougue(p.acougue).nome)}</small>
-              <div class="linha"><span class="preco">${dinheiro(p.preco)}</span><span data-ctl="${p.id}">${controle(p.id)}</span></div>
+              <div class="compra" data-compra="${p.grupo}">${htmlCompra(p.grupo)}</div>
             </div>`).join('')}
         </div>
       </section>
       <a class="conheca" href="#/sobre">
-        <span><b>Conheça o CortaÊ</b><small>Açougues verificados, embalagem térmica lacrada e atendimento no app</small></span>${ic('seta')}
+        <span><b>Conheça o CORTAÊ</b><small>Açougues verificados, embalagem térmica lacrada e atendimento no app</small></span>${ic('seta')}
       </a>`,
     depois: iniciarCarrossel,
   };
@@ -289,16 +341,9 @@ function iniciarCarrossel() {
 }
 
 function listaAcougues() {
-  // Açougues que terminaram o cadastro na página "Seja parceiro" aparecem como novidade.
-  const novos = parceiros.filter((c) => c.status === 'ativo').map((c) => `
-    <div class="loja loja-nova">
-      <div class="ico">🆕</div>
-      <div><strong>${esc(c.dados?.nome || 'Novo parceiro')} <span class="verificado" title="Parceiro verificado">✔︎</span></strong>
-        <small>Acabou de entrar no CortaÊ · vitrine chegando em breve</small>
-        <div class="meta"><span>${ic('pino', 'ic-mini')} ${esc(c.dados?.bairro || 'Santos')}</span></div></div>
-    </div>`).join('');
-  return { topo: topoMini('Açougues'), html: `<div class="lista">${ACOUGUES.map(cartaoLoja).join('')}${novos}</div>
-    <a class="conheca" href="parceiro.html"><span><b>Tem um açougue em Santos?</b><small>Seja parceiro do CortaÊ</small></span>${ic('seta')}</a>` };
+  // Só os 3 açougues de exemplo (script 0.5, item 1): o cadastro de parceiro é só demonstração e não cria um 4º.
+  return { topo: topoMini('Açougues'), html: `<div class="lista">${ACOUGUES.map(cartaoLoja).join('')}</div>
+    <a class="conheca" href="parceiro.html"><span><b>Tem um açougue em Santos?</b><small>Seja parceiro do CORTAÊ</small></span>${ic('seta')}</a>` };
 }
 
 function htmlAvaliacoesLoja(a) {
@@ -326,7 +371,7 @@ function telaAcougue(r) {
     html: `
       <div class="loja-capa">
         <span class="ico">${a.icone}</span>
-        <h2>${esc(a.nome)} <span class="verificado">✔︎</span></h2>
+        <h2>${esc(a.nome)} <span class="verificado">✔︎</span>${a.plano === 'destaque' ? ' <span class="selo-destaque">★ Destaque</span>' : ''}</h2>
         <small>${esc(a.endereco)} · Santos - SP</small>
         ${meta(a, 'Entrega ')}
         <div class="selos-loja">
@@ -337,7 +382,7 @@ function telaAcougue(r) {
         </div>
       </div>
       <div class="chips chips-rolar">${chip('todos', 'Todos')}${CATEGORIAS.map((c) => chip(c.id, `${c.icone} ${c.nome}`)).join('')}</div>
-      <div class="lista">${prods.map((p) => cartaoProduto(p)).join('')}</div>
+      <div class="lista">${porGrupo(prods).map((p) => cartaoProduto(p)).join('')}</div>
       ${htmlAvaliacoesLoja(a)}
       <div class="cartao vendedor">
         <h2 class="subtitulo">Quem vende</h2>
@@ -364,16 +409,18 @@ function categoria(r) {
   const prods = PRODUTOS.filter((p) => p.cat === c.id);
   return {
     topo: topoMini(c.nome),
-    html: `<div class="lista">${prods.map((p) => cartaoProduto(p, true)).join('')}</div>`,
+    html: `<div class="lista">${porGrupo(prods).map((p) => cartaoProduto(p, true)).join('')}</div>`,
   };
 }
 
 function resultadosBusca(q) {
   const termo = normal(q.trim());
   if (!termo) return '<div class="vazio"><span class="grande">🔍</span>Digite um corte, kit ou açougue.</div>';
-  const achados = PRODUTOS.filter((p) => normal(`${p.nome} ${p.peso} ${acougue(p.acougue).nome} ${p.cat}`).includes(termo));
+  // Plano Destaque: o açougue vem no topo da busca, marcado como patrocinado.
+  const achados = porGrupo(PRODUTOS.filter((p) => normal(`${p.nome} ${p.peso} ${p.contem || ''} ${acougue(p.acougue).nome} ${p.cat}`).includes(termo)))
+    .sort((a, b) => Number(patrocinado(b)) - Number(patrocinado(a)));
   if (!achados.length) return '<div class="vazio"><span class="grande">🤷</span>Nada encontrado.</div>';
-  return `<div class="lista">${achados.map((p) => cartaoProduto(p, true)).join('')}</div>`;
+  return `<div class="lista">${achados.map((p) => cartaoProduto(p, true, true)).join('')}</div>`;
 }
 
 function busca(r) {
@@ -401,7 +448,8 @@ function telaCarrinho() {
   const a = acougue(carrinho.acougue_id);
   const itens = Object.entries(carrinho.itens).map(([id, qtd]) => ({ p: produto(id), qtd }));
   const subtotal = round2(itens.reduce((s, i) => s + i.p.preco * i.qtd, 0));
-  const total = round2(subtotal + a.taxa);
+  const emb = embalagem(kgCarnes(itens));
+  const total = round2(subtotal + FRETE + emb.cliente);
   const pag = (id, ico, nome, sub) => `
     <button class="pagamento ${escolha.pagamento === id ? 'ativo' : ''}" data-acao="pagamento" data-id="${id}">
       <span class="ico">${ico}</span><span>${nome}<small>${sub}</small></span></button>`;
@@ -423,7 +471,7 @@ function telaCarrinho() {
     }
     return `
           <div class="item-car">
-            <div><strong>${esc(p.nome)}</strong><small>${esc(p.peso)} · ${dinheiro(p.preco)}</small><small><b>${dinheiro(p.preco * qtd)}</b></small></div>
+            <div><strong>${esc(p.nome)}</strong><small>${esc(p.kit ? `${p.kg.toLocaleString('pt-BR')} kg · sacola ${p.sacola}` : p.peso)} · ${dinheiro(p.preco)}</small><small><b>${dinheiro(p.preco * qtd)}</b></small></div>
             <div data-ctl="${p.id}">${controle(p.id)}</div>
           </div>`;
   }).join('')}
@@ -435,18 +483,20 @@ function telaCarrinho() {
         <div class="pagamentos">
           ${pag('pix', '⚡', 'Pix', 'Aprovação na hora')}
           ${pag('cartao', '💳', 'Cartão de crédito', 'Final 4242')}
-          ${pag('dinheiro', '💵', 'Dinheiro na entrega', 'Leve troco para R$ 200')}
+          ${pag('vale', '🍽️', 'Vale-alimentação', 'Cartão de benefício · final 8080')}
         </div>
         <p class="aviso-demo">🔒 Pagamento com checagem antifraude. Demonstração: nenhum valor é cobrado de verdade.</p>
       </div>
       <div class="cartao garantias">
-        <span>🧊 Embalagem térmica lacrada</span>
+        <span>🧊 Sacola térmica lacrada</span>
+        <span>${ic('moto', 'ic-mini')} Motoboys cadastrados</span>
         <span>${ic('relogio', 'ic-mini')} Entrega em até ${CONFIG.ENTREGA_MAX_MIN} min</span>
         <span>💬 Atendimento no app</span>
       </div>
       <div class="cartao resumo">
         <div><span>Subtotal</span><span>${dinheiro(subtotal)}</span></div>
-        <div><span>Taxa de entrega</span><span>${dinheiro(a.taxa)}</span></div>
+        <div><span>Frete</span><span>${dinheiro(FRETE)}</span></div>
+        ${emb.sacolas.length ? `<div><span>Embalagem<small class="resumo-nota">Sacola térmica ${emb.sacolas.join(' + ')} · sua parte (o custo é dividido entre você, o açougue e o CORTAÊ)</small></span><span>${dinheiro(emb.cliente)}</span></div>` : ''}
         <div class="total"><span>Total</span><span>${dinheiro(total)}</span></div>
       </div>
       <div class="rodape-fixo"><button class="btn btn-pri btn-bloco" data-acao="finalizar">Fazer pedido · ${dinheiro(total)}</button></div>`,
@@ -460,7 +510,7 @@ function htmlStatus(p) {
   const seg = segundosParaAceite(p);
   const sub = {
     recebido: aceiteAtrasado(p)
-      ? `O ${a.nome} está demorando para aceitar. A equipe CortaÊ já foi avisada e está cuidando disso.`
+      ? `O ${a.nome} está demorando para aceitar. A equipe CORTAÊ já foi avisada e está cuidando disso.`
       : `Aguardando o ${a.nome} confirmar · prazo de aceite ${mmss(seg)}`,
     preparando: `O ${a.nome} está separando seus cortes e lacrando a embalagem térmica`,
     saiu: `Embalagem térmica lacrada · motoboy a caminho${kmDoPedido(p) ? ` (${textoKm(kmDoPedido(p))})` : ''} · chega em ${segundosRestantes(p)}s`,
@@ -475,8 +525,16 @@ function htmlStatus(p) {
       <div><h2>${esc(s.nome)}</h2><p>${esc(sub)}</p></div>
     </div>
     ${p.status === 'saiu' ? `<div class="barra" style="margin-top:14px"><i style="width:${Math.round(progressoEntrega(p) * 100)}%"></i></div>` : ''}
+    ${htmlEntregador(p)}
     ${p.status === 'entregue' ? `<div class="selo-termico">🧊 Embalagem térmica lacrada · ${temperaturaEntrega(p)} °C na entrega (regra: até 4 °C)</div>` : ''}
     ${p.extras?.estorno ? `<div class="selo-estorno">↩︎ Estorno de ${dinheiro(p.extras.estorno.valor)} aprovado · ${esc(p.extras.estorno.motivo)}</div>` : ''}`;
+}
+
+// Entregador do pedido (script 0.5, item 5): aparece quando o pedido sai para entrega.
+function htmlEntregador(p) {
+  const m = p.extras?.motoboy;
+  if (!m || !['saiu', 'entregue'].includes(p.status)) return '';
+  return `<div class="entregador"><span class="ico">${ic('moto')}</span><span><b>${esc(m.nome)}</b><small>${esc(m.moto)} · placa ${esc(m.placa)} · entregador cadastrado</small></span></div>`;
 }
 
 // Depois da entrega: conferir, avaliar e pedir de novo (etapas 5 e 6 do blueprint).
@@ -529,7 +587,8 @@ function telaPedido(r) {
   const p = pedidos.find((x) => x.id === r.param);
   if (!p) return { topo: topoMini('Pedido'), html: '<div class="vazio"><span class="grande">🔎</span>Pedido não encontrado.</div>' };
   const a = acougue(p.acougue_id);
-  const pagNome = { pix: 'Pix', cartao: 'Cartão de crédito', dinheiro: 'Dinheiro na entrega' }[p.pagamento] || p.pagamento;
+  const pagNome = PAGAMENTOS[p.pagamento] || p.pagamento;
+  const emb = p.extras?.embalagem;
   return {
     topo: topoMini(`Pedido #${p.numero}`),
     html: `
@@ -541,7 +600,8 @@ function telaPedido(r) {
         <div class="secao-titulo" style="margin-bottom:6px"><h2>${a.icone} ${esc(a.nome)}</h2></div>
         ${p.itens.map((i) => `<div class="item-car"><div><strong>${i.qtd}× ${esc(i.nome)}</strong><small>${esc(i.peso || '')}</small></div><b>${dinheiro(i.preco * i.qtd)}</b></div>`).join('')}
         <div class="resumo" style="margin-top:10px">
-          <div><span>Entrega</span><span>${dinheiro(p.taxa)}</span></div>
+          <div><span>Frete</span><span>${dinheiro(p.taxa)}</span></div>
+          ${emb?.sacolas?.length ? `<div><span>Embalagem · sacola ${esc(emb.sacolas.join(' + '))}</span><span>${dinheiro(emb.cliente)}</span></div>` : ''}
           <div class="total"><span>Total · ${esc(pagNome)}</span><span>${dinheiro(p.total)}</span></div>
         </div>
         <p class="aviso-demo" style="margin-top:10px">📍 ${esc(p.endereco)}${p.extras?.entrega?.local ? `<br>No mapa: ${esc(p.extras.entrega.local)}` : ''}${p.extras?.entrega?.aproximado ? '<br>Não achamos este endereço no mapa: o trajeto mostrado é aproximado.' : ''}</p>
@@ -670,109 +730,205 @@ async function churrascoNoCarrinho() {
   location.hash = '#/carrinho';
 }
 
-// Fim do período contratado: início do período atual + meses do prazo.
-function fimDoPeriodo(a) {
-  const d = new Date(a.extras?.periodo_inicio || a.criado_em);
-  d.setMonth(d.getMonth() + prazo(a.prazo).meses);
-  return d.toLocaleDateString('pt-BR');
+// ---------- Calculadora da família (script 0.5, item 4) ----------
+function contaFamilia() {
+  const adultos = casa.mais ? casa.adultos : casa.pessoas;
+  const criancas = casa.mais ? casa.criancas : 0;
+  const dias = FAMILIA.periodos.find((x) => x.id === casa.periodo).dias;
+  return { adultos, criancas, dias, ...calcularFamilia({ adultos, criancas, dias, refeicoes: casa.refeicoes }, casa.acougue) };
 }
-const descontoTxt = (pz) => (pz.desconto ? `−${Math.round(pz.desconto * 100)}%` : 'preço cheio');
 
-function cartaoPresente(ativa) {
-  const b = ativa.extras?.brinde;
-  if (b?.status === 'pendente') {
-    return `<div class="presente presente-pendente"><span class="ico">🎁</span><span><b>Seu presente: ${esc(b.nome)}</b>
-      <small>Vai junto com a próxima entrega${ativa.status === 'pausada' ? ' (quando retomar)' : `, em ${dataBR(ativa.proxima_entrega)}`}.</small></span></div>`;
+function telaFamilia() {
+  const c = contaFamilia();
+  const kgTxt = (kg) => `${kg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`;
+  const passo = (campo, rotulo, sub) => `
+    <div class="contador"><span><b>${rotulo}</b><small>${sub}</small></span>
+      <div class="qtd">
+        <button data-acao="casa" data-campo="${campo}" data-d="-1" aria-label="Menos ${rotulo.toLowerCase()}">${ic('menos')}</button>
+        <span>${casa[campo]}</span>
+        <button data-acao="casa" data-campo="${campo}" data-d="1" aria-label="Mais ${rotulo.toLowerCase()}">${ic('mais')}</button>
+      </div></div>`;
+  const pessoas = c.adultos + c.criancas;
+  const kits = c.kits;
+  const convite = casa.periodo !== 'semana' && kits
+    ? `<a class="conheca convite-assin" href="#/assinatura?kit=${kits.lista[0].kit.b}"><span><b>🔄 Receber todo mês com a assinatura</b><small>${esc(kits.lista[0].kit.nome)} mensal ou quinzenal, sem precisar lembrar</small></span>${ic('seta')}</a>` : '';
+  return {
+    topo: topoMini('Carne da semana'),
+    html: `
+      <div class="intro-assin">
+        <h2>🏠 Quanto a sua casa precisa?</h2>
+        <p>A gente calcula a carne do dia a dia e mostra o kit pronto ou os cortes para montar do seu jeito.</p>
+      </div>
+      <section><h2 class="passo"><i>1</i>Quantas pessoas comem em casa?</h2>
+        <div class="chips">${[1, 2, 3, 4, 5].map((n) => `<button class="chip ${!casa.mais && casa.pessoas === n ? 'ativo' : ''}" data-acao="casa-pessoas" data-n="${n}">${n}</button>`).join('')}
+          <button class="chip ${casa.mais ? 'ativo' : ''}" data-acao="casa-mais">Mais</button></div>
+        ${casa.mais ? `<div class="cartao calc-pessoas" style="margin-top:10px">
+          ${passo('adultos', 'Adultos', '200 g por refeição')}
+          ${passo('criancas', 'Crianças', '100 g por refeição')}</div>` : ''}
+      </section>
+      <section><h2 class="passo"><i>2</i>Por quanto tempo?</h2>
+        <div class="chips">${FAMILIA.periodos.map((x) => `<button class="chip ${casa.periodo === x.id ? 'ativo' : ''}" data-acao="casa-periodo" data-id="${x.id}">${x.nome} · ${x.dias} dias</button>`).join('')}</div></section>
+      <section><h2 class="passo"><i>3</i>Refeições com carne por dia</h2>
+        <div class="chips">${[1, 2].map((n) => `<button class="chip ${casa.refeicoes === n ? 'ativo' : ''}" data-acao="casa-refeicoes" data-n="${n}">${n}${n === 1 ? ' (padrão)' : ''}</button>`).join('')}</div></section>
+      <section><h2 class="passo"><i>4</i>Açougue</h2>
+        <div class="chips">${ACOUGUES.map((a) => `<button class="chip ${casa.acougue === a.id ? 'ativo' : ''}" data-acao="casa-acougue" data-id="${a.id}">${a.icone} ${esc(a.nome)}</button>`).join('')}</div></section>
+      ${pessoas && c.kgTotal > 0 ? `
+      <div class="calc-topo calc-topo-solto"><span>${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'} · ${c.dias} dias</span><b>${kgTxt(c.kgTotal)} de carne</b></div>
+      <div class="opcoes-familia">
+        <div class="cartao opcao-familia">
+          <h3>📦 Kit pronto</h3>
+          ${kits ? `${kits.lista.map((x) => `<div class="calc-linha"><span class="prod-ico cat-kits">${x.kit.icone}</span>
+              <span><strong>${x.qtd}× ${esc(x.kit.nome)}</strong><small>${kgTxt(x.kit.kg)} cada · ${esc(x.kit.paraQuem)}</small></span>
+              <span class="preco">${dinheiro(x.kit.preco * x.qtd)}</span></div>`).join('')}
+            <div class="calc-total"><span>${kgTxt(kits.kg)}</span><span>${dinheiro(kits.preco)}</span></div>
+            <p class="economia">Economia de ${dinheiro(kits.economia)} (5%) em relação aos cortes avulsos</p>
+            <button class="btn btn-pri btn-bloco" data-acao="familia-carrinho" data-tipo="kits">Pôr no carrinho · ${dinheiro(kits.preco)}</button>` : '<p class="aviso-demo">Nenhum kit chega perto deste total.</p>'}
+        </div>
+        <div class="cartao opcao-familia">
+          <h3>🔪 Montar do meu jeito</h3>
+          ${c.avulso.grupos.map((g) => `<div class="grupo-familia"><small>${esc(g.nome)} · ${kgTxt(g.kg)}</small>
+            ${g.linhas.map((l) => `<div class="calc-linha"><span class="prod-ico cat-${l.produto.cat}">${icoProduto(l.produto)}</span>
+              <span><strong>${l.emb}× ${esc(l.produto.nome)}</strong><small>${esc(l.produto.peso.toLowerCase())}${esgotados.has(l.produto.id) ? ' · esgotado hoje' : ''}</small></span>
+              <span class="preco">${dinheiro(l.subtotal)}</span></div>`).join('')}</div>`).join('')}
+          <div class="calc-total"><span>${kgTxt(c.avulso.kg)}</span><span>${dinheiro(c.avulso.total)}</span></div>
+          <button class="btn btn-sec btn-bloco" data-acao="familia-carrinho" data-tipo="avulso">Pôr no carrinho · ${dinheiro(c.avulso.total)}</button>
+        </div>
+      </div>
+      ${convite}
+      <p class="aviso-demo">Regra: 200 g por adulto e 100 g por criança em cada refeição com carne; divisão como no Kit Família (43% bovina, 29% frango, 21% suína e 7% linguiça).</p>`
+      : '<div class="vazio"><span class="grande">🍖</span>Coloque pelo menos uma pessoa.</div>'}`,
+  };
+}
+
+async function familiaNoCarrinho(tipo) {
+  const c = contaFamilia();
+  const novos = {};
+  if (tipo === 'kits') {
+    if (!c.kits) return;
+    c.kits.lista.forEach((x) => { const p = PRODUTOS.find((y) => y.acougue === casa.acougue && y.kit === x.kit.b); novos[p.id] = x.qtd; });
+  } else {
+    c.avulso.linhas.forEach((l) => {
+      const s2 = esgotados.has(l.produto.id) ? substituto(l.produto.id, esgotados) : l.produto;
+      if (s2 && s2.acougue === casa.acougue) novos[s2.id] = (novos[s2.id] || 0) + l.emb;
+    });
   }
-  const pz = prazo(ativa.prazo);
-  const ultimo = b?.status === 'entregue' ? `<small>Último presente (${esc(b.nome)}) entregue ✓</small>` : '';
-  return `<div class="presente"><span class="ico">${pz.brinde.icone}</span><span><b>Renove em ${fimDoPeriodo(ativa)} e ganhe ${esc(pz.brinde.nome)}</b>
-    <small>O presente vai junto com a 1ª entrega do novo período.</small>${ultimo}</span></div>`;
+  if (!Object.keys(novos).length) return;
+  if (totalItens() > 0) {
+    const ok = await confirmar({ titulo: 'Substituir o carrinho?', texto: `O carrinho atual será trocado pela carne da semana no ${acougue(casa.acougue).nome}.`, ok: 'Substituir' });
+    if (!ok) return;
+  }
+  carrinho = { acougue_id: casa.acougue, itens: novos };
+  salvarCarrinho();
+  toast('Carne da casa no carrinho 🛒', 'ok');
+  location.hash = '#/carrinho';
 }
 
-function cartoesPrazo(sel, acao) {
-  return `<div class="prazos">${PRAZOS.map((pz) => `
-    <button class="prazo ${sel === pz.id ? 'ativo' : ''}" data-acao="${acao}" data-id="${pz.id}">
-      ${pz.destaque ? '<span class="fita">MAIS BARATO</span>' : ''}
-      <strong>${esc(pz.nome)}</strong>
-      <span class="desc ${pz.desconto ? '' : 'cheio'}">${descontoTxt(pz)}</span>
-      <small>${pz.meses === 1 ? '1 mês' : `${pz.meses} meses`}</small>
-      <span class="ganha">🎁 ${esc(pz.brinde.nome)}</span>
-    </button>`).join('')}</div>`;
+// ---------- Assinatura (script 0.5, item 3): qualquer kit, mensal ou quinzenal ----------
+const cupomJaUsado = () => assinaturas.some((a) => a.cliente_id === cliente?.id && a.extras?.cupom);
+const kitDe = (a) => kit(plano(a.plano_id).id);
+
+function htmlContaAssin(kitB, freqId, cupom) {
+  const c = contaAssinatura(kitB, freqId);
+  const f = frequencia(freqId);
+  const noMes = Math.round(c.total * f.entregas * 100) / 100;
+  return `
+    <div><span>Carnes${f.fracao < 1 ? ' (meio kit)' : ''}</span><span>${dinheiro(c.carnes)}</span></div>
+    <div><span>Frete</span><span>${dinheiro(c.frete)}</span></div>
+    <div><span>Taxa de serviço</span><span>${dinheiro(c.servico)}</span></div>
+    <div><span>Sacola térmica ${c.sacolas.join(' + ')} (sua parte)</span><span>${dinheiro(c.sacola)}</span></div>
+    <div class="total"><span>Por entrega</span><span>${dinheiro(c.total)}</span></div>
+    ${f.entregas > 1 ? `<div><span>No mês (${f.entregas} entregas)</span><span>${dinheiro(noMes)}</span></div>` : ''}
+    ${cupom ? `<div class="cupom-linha"><span>1ª cobrança com ${CUPOM.codigo}</span><span>${dinheiro(c.total - CUPOM.valor)}</span></div>` : ''}`;
 }
 
-function telaAssinatura() {
+function htmlPagamentosAssin() {
+  return `<div class="chips">${['pix', 'cartao', 'vale'].map((id) => `<button class="chip ${escolha.pagAssin === id ? 'ativo' : ''}" data-acao="pag-assin" data-id="${id}">${{ pix: '⚡', cartao: '💳', vale: '🍽️' }[id]} ${PAGAMENTOS[id]}</button>`).join('')}</div>`;
+}
+
+function telaAssinatura(r) {
   const ativa = minhaAssinatura();
   if (ativa) {
-    const pl = plano(ativa.plano_id);
-    const pz = prazo(ativa.prazo);
+    const k = kitDe(ativa) || KITS[0];
+    const f = frequencia(ativa.frequencia);
     const a = acougue(ativa.acougue_id);
     const pausada = ativa.status === 'pausada';
-    const valor = precoAssinatura(ativa.plano_id, ativa.prazo);
-    if (!escolha.renovarComo) escolha.renovarComo = pz.id;
+    const meses = Math.min(BRINDE_MESES, ativa.extras?.meses || 0);
+    const b = ativa.extras?.brinde;
+    const brinde = brindeDe(k.b);
     return {
       topo: topoMini('Assinatura'),
       html: `
         <div class="assin-ativa">
-          <span class="ico">${pl.icone}</span>
-          <h2>Plano ${esc(pl.nome)}</h2>
+          <span class="ico">${k.icone}</span>
+          <h2>${esc(k.nome)} · ${esc(f.nome.toLowerCase())}</h2>
           <span class="selo ${pausada ? 'selo-recebido' : 'selo-entregue'}" style="justify-self:start">${pausada ? 'Pausada' : `${ic('check', 'ic-mini')} Ativa`}</span>
-          <div class="linha"><span>O que vem</span><span>${esc(pl.desc)}</span></div>
-          <div class="linha"><span>Prazo</span><span>${esc(pz.nome)} · ${descontoTxt(pz)}</span></div>
-          <div class="linha"><span>Período até</span><span>${fimDoPeriodo(ativa)}${ativa.extras?.renovacoes ? ` · ${ativa.extras.renovacoes}ª renovação` : ''}</span></div>
-          <div class="linha"><span>Frequência</span><span>${esc(frequencia(ativa.frequencia).nome)} · ${DIAS_SEMANA[ativa.dia_semana]}</span></div>
+          <div class="linha"><span>O que vem</span><span>${esc(k.contem)}${f.fracao < 1 ? ' (meio kit em cada entrega)' : ''}</span></div>
+          <div class="linha"><span>Frequência</span><span>${esc(f.desc)} · ${DIAS_SEMANA[ativa.dia_semana]}</span></div>
           <div class="linha"><span>Açougue</span><span>${esc(a.nome)}</span></div>
+          <div class="linha"><span>Pagamento</span><span>${esc(PAGAMENTOS[ativa.extras?.pagamento] || 'Pix')}</span></div>
           <div class="linha"><span>Próxima entrega</span><span>${pausada ? '—' : dataBR(ativa.proxima_entrega)}</span></div>
-          <div class="linha"><span>Valor por entrega</span><span>${pz.desconto ? `<s>${dinheiro(pl.preco)}</s> ` : ''}${dinheiro(valor)}</span></div>
         </div>
-        ${cartaoPresente(ativa)}
-        <section class="renovar"><h2 class="passo"><i>↻</i>Renovar ou mudar o prazo</h2>
-          ${cartoesPrazo(escolha.renovarComo, 'renovar-como')}
-          <button class="btn btn-pri btn-bloco" data-acao="renovar">Simular renovação · ${esc(prazo(escolha.renovarComo).nome)}</button>
-          <p class="aviso-demo">Na vida real a renovação acontece em ${fimDoPeriodo(ativa)}; aqui ela é simulada na hora.</p>
-        </section>
-        <button class="btn btn-ama btn-bloco" data-acao="pausar">${pausada ? 'Retomar assinatura' : 'Pausar assinatura'}</button>
+        <div class="cartao resumo">${htmlContaAssin(k.b, f.id, ativa.extras?.cupom && !ativa.extras?.cupom_usado_em)}</div>
+        <div class="presente ${b?.status === 'pendente' ? 'presente-pendente' : ''}">
+          <span class="ico">${brinde.icone}</span>
+          <span>${b?.status === 'pendente'
+            ? `<b>12 meses de assinatura! Seu presente: ${esc(b.nome)}</b><small>Vai junto com a próxima entrega${pausada ? ' (quando retomar)' : `, em ${dataBR(ativa.proxima_entrega)}`}.</small>`
+            : b?.status === 'entregue'
+              ? `<b>${esc(b.nome)} entregue ✓</b><small>Obrigado por estes 12 meses com o CORTAÊ.</small>`
+              : `<b>12 meses de assinatura: ganhe ${esc(brinde.nome)}</b><small>Mês ${meses} de ${BRINDE_MESES}</small>
+                 <span class="barra barra-meses"><i style="width:${Math.round((meses / BRINDE_MESES) * 100)}%"></i></span>`}</span>
+        </div>
+        ${b ? '' : `<button class="btn btn-ama btn-bloco" data-acao="simular-meses">Simular 12 meses seguidos</button>
+          <p class="aviso-demo">Na vida real o presente chega depois de 12 meses seguidos; aqui é simulado na hora.</p>`}
+        <button class="btn btn-sec btn-bloco" data-acao="pausar">${pausada ? 'Retomar assinatura' : 'Pausar assinatura'}</button>
         <button class="btn btn-sec btn-bloco" data-acao="cancelar-assin">Cancelar assinatura</button>
         <p class="aviso-demo">Demonstração: a assinatura não gera cobrança.</p>`,
     };
   }
-  const pl = plano(escolha.plano);
-  const pz = prazo(escolha.prazo);
-  const fr = frequencia(escolha.freq);
+  const pedido = r?.query?.get('kit');
+  if (pedido && kit(pedido) && escolha.kitVeio !== pedido) { escolha.kit = pedido; escolha.kitVeio = pedido; }
+  const k = kit(escolha.kit);
+  const f = frequencia(escolha.freq);
+  const usado = cupomJaUsado();
   return {
     topo: topoMini('Assinatura'),
     html: `
       <div class="intro-assin">
         <h2>Carne fresca sem precisar lembrar</h2>
-        <p>Escolha o plano, o prazo, a frequência e o dia. O açougue separa e entrega sozinho.</p>
+        <p>Escolha o kit, a frequência e o dia. O açougue separa e o motoboy entrega.</p>
       </div>
       <div class="promo-assin">
         <span class="ico">🎁</span>
-        <span><b>Promoção: assine e ganhe um kit</b>
-          <small>Semestral 5% mais barato, anual 10%. Ao renovar, você ganha um kit de presente na 1ª entrega do novo período.</small></span>
+        <span><b>12 meses de assinatura</b>
+          <small>Depois de 12 meses seguidos, você ganha o pegador de carne CORTAÊ. Quem assina o Kit Churrasco ganha também a faca.</small></span>
       </div>
-      <section><h2 class="passo"><i>1</i>Plano</h2>
-        <div class="planos">${PLANOS.map((p) => `
-          <button class="plano ${escolha.plano === p.id ? 'ativo' : ''}" data-acao="plano" data-id="${p.id}">
-            ${p.destaque ? '<span class="fita">MAIS ESCOLHIDO</span>' : ''}
-            <span class="ico">${p.icone}</span><span><strong>${esc(p.nome)}</strong><small>${esc(p.desc)}</small></span>
-            <span class="preco">${dinheiro(precoAssinatura(p.id, escolha.prazo))}<small><br>por entrega</small></span></button>`).join('')}
+      <section><h2 class="passo"><i>1</i>Kit</h2>
+        <div class="planos">${KITS.map((x) => `
+          <button class="plano ${escolha.kit === x.b ? 'ativo' : ''}" data-acao="kit-assin" data-id="${x.b}">
+            ${x.destaque ? '<span class="fita">MAIS ESCOLHIDO</span>' : ''}
+            <span class="ico">${x.icone}</span><span><strong>${esc(x.nome)}</strong><small>${esc(x.paraQuem)} · ${x.kg.toLocaleString('pt-BR')} kg</small></span>
+            <span class="preco">${dinheiro(precoAssinatura(x.b, escolha.freq))}<small><br>por entrega</small></span></button>`).join('')}
         </div></section>
-      <section><h2 class="passo"><i>2</i>Prazo</h2>${cartoesPrazo(escolha.prazo, 'prazo')}</section>
-      <section><h2 class="passo"><i>3</i>Frequência</h2>
-        <div class="chips">${FREQUENCIAS.map((f) => `<button class="chip ${escolha.freq === f.id ? 'ativo' : ''}" data-acao="freq" data-id="${f.id}">${f.nome}</button>`).join('')}</div></section>
-      <section><h2 class="passo"><i>4</i>Dia da entrega</h2>
+      <section><h2 class="passo"><i>2</i>Frequência</h2>
+        <div class="chips">${FREQUENCIAS.map((x) => `<button class="chip ${escolha.freq === x.id ? 'ativo' : ''}" data-acao="freq" data-id="${x.id}">${x.nome} · ${x.desc}</button>`).join('')}</div></section>
+      <section><h2 class="passo"><i>3</i>Dia da entrega</h2>
         <div class="chips">${[1, 2, 3, 4, 5, 6].map((d) => `<button class="chip ${escolha.dia === d ? 'ativo' : ''}" data-acao="dia" data-id="${d}">${DIAS_SEMANA[d].slice(0, 3)}</button>`).join('')}</div></section>
-      <section><h2 class="passo"><i>5</i>Açougue</h2>
+      <section><h2 class="passo"><i>4</i>Açougue</h2>
         <div class="chips">${ACOUGUES.map((a) => `<button class="chip ${escolha.acougue === a.id ? 'ativo' : ''}" data-acao="assin-acougue" data-id="${a.id}">${a.icone} ${esc(a.nome)}</button>`).join('')}</div></section>
+      <section><h2 class="passo"><i>5</i>Pagamento</h2>${htmlPagamentosAssin()}</section>
+      <section class="cupom"><h2 class="passo"><i>6</i>Cupom</h2>
+        <form class="cupom-form" data-acao-form="cupom">
+          <input id="cupom" maxlength="20" placeholder="Ex.: ${CUPOM.codigo}" value="${esc(escolha.cupom)}" autocomplete="off" autocapitalize="characters">
+          <button class="btn btn-sec" type="submit">Aplicar</button>
+        </form>
+        <small class="cupom-ajuda">${escolha.cupomOk ? `✓ ${CUPOM.codigo}: ${dinheiro(CUPOM.valor)} de desconto na 1ª cobrança` : usado ? 'Você já usou o cupom de boas-vindas.' : `${CUPOM.codigo}: ${dinheiro(CUPOM.valor)} na 1ª cobrança da assinatura · uso único por CPF · não vale para compra avulsa`}</small>
+      </section>
       <div class="cartao resumo">
-        <div><span>Plano ${esc(pl.nome)}</span><span>${pz.desconto ? `<s>${dinheiro(pl.preco)}</s> ` : ''}${dinheiro(precoAssinatura(pl.id, pz.id))}</span></div>
-        <div><span>Prazo ${esc(pz.nome.toLowerCase())}</span><span>${descontoTxt(pz)}</span></div>
-        <div><span>Entrega</span><span>${fr.nome.toLowerCase()} · ${DIAS_SEMANA[escolha.dia].toLowerCase()}</span></div>
-        <div><span>Presente ao renovar</span><span>🎁 ${esc(pz.brinde.nome)}</span></div>
-        <div class="total"><span>Primeira entrega</span><span>${dataBR(proximaEntrega(escolha.dia))}</span></div>
+        <div><span><b>${esc(k.nome)}</b> · ${esc(f.nome.toLowerCase())}</span><span>${esc(DIAS_SEMANA[escolha.dia])}</span></div>
+        ${htmlContaAssin(k.b, f.id, escolha.cupomOk)}
+        <div><span>Primeira entrega</span><span>${dataBR(proximaEntrega(escolha.dia))}</span></div>
       </div>
-      <button class="btn btn-pri btn-bloco" data-acao="assinar">Assinar plano ${esc(pl.nome)}</button>
+      <button class="btn btn-pri btn-bloco" data-acao="assinar">Assinar ${esc(k.nome)} · ${dinheiro(precoAssinatura(k.b, f.id))} por entrega</button>
       <p class="aviso-demo">Demonstração: a assinatura não gera cobrança.</p>`,
   };
 }
@@ -780,15 +936,13 @@ function telaAssinatura() {
 // ---------- Atendimento (chat no app e reclamação, etapa 6 do blueprint) ----------
 function htmlChat(p) {
   const nome = (cliente?.nome || '').split(' ')[0];
-  const msgs = [{ de: 'cortae', texto: `Olá${nome ? `, ${nome}` : ''}! Sou o atendimento CortaÊ. Como posso ajudar com o pedido #${p.numero}?` },
+  const msgs = [{ de: 'cortae', texto: `Olá${nome ? `, ${nome}` : ''}! Sou o atendimento CORTAÊ. Como posso ajudar com o pedido #${p.numero}?` },
     ...(p.extras?.chat || [])];
   return msgs.map((m) => `<div class="msg msg-${m.de === 'cliente' ? 'eu' : 'cortae'}">${m.de === 'acougue' ? `<b>${esc(acougue(p.acougue_id).nome)}</b>` : ''}${esc(m.texto)}${m.em ? `<small>${hora(m.em)}</small>` : ''}</div>`).join('');
 }
 function opcoesChat(p) {
   const op = [['onde', 'Onde está meu pedido?']];
-  if (p.status === 'entregue' && !p.extras?.reclamacao) {
-    op.push(['temperatura', MOTIVOS.temperatura], ['faltou', MOTIVOS.faltou]);
-  }
+  if (p.status === 'entregue' && !p.extras?.reclamacao) op.push(...Object.entries(MOTIVOS));
   op.push(['pessoa', 'Falar com uma pessoa']);
   return op.map(([id, t]) => `<button class="chip" data-acao="chat-op" data-id="${p.id}" data-op="${id}">${esc(t)}</button>`).join('');
 }
@@ -849,24 +1003,28 @@ async function falar(p, ...msgs) {
 async function opcaoChat(p, op) {
   const a = acougue(p.acougue_id);
   if (op === 'onde') return falar(p, { de: 'cliente', texto: 'Onde está meu pedido?' }, { de: 'cortae', texto: respostaOnde(p), espera: 900 });
+  const em = () => new Date(agora()).toISOString();
+  const fresco = () => pedidos.find((x) => x.id === p.id) || p;
   if (op === 'pessoa') {
-    return falar(p, { de: 'cliente', texto: 'Quero falar com uma pessoa.' },
-      { de: 'cortae', texto: 'Certo! Um atendente da equipe CortaÊ já está com o seu histórico e responde por aqui.', espera: 900 });
+    // "Falar com uma pessoa" abre um ticket para a equipe (painel gerencial).
+    return falar(p, { de: 'cliente', texto: 'Quero falar com uma pessoa.', extras: { tickets: abrirTicket(fresco(), 'chat', 'Pediu para falar com uma pessoa', em()) } },
+      { de: 'cortae', texto: 'Certo! Abrimos um atendimento: uma pessoa da equipe CORTAÊ já está com o seu histórico e responde por aqui.', espera: 900 });
   }
   const motivo = MOTIVOS[op];
   return falar(p, { de: 'cliente', texto: motivo },
-    { de: 'cortae', texto: `Sinto muito! Abrimos a reclamação e avisamos o ${a.nome}. Se for aprovado, o estorno de ${dinheiro(p.total)} volta pelo mesmo meio de pagamento.`, espera: 900, extras: { reclamacao: { motivo, em: new Date(agora()).toISOString() } } });
+    { de: 'cortae', texto: `Sinto muito! Abrimos a reclamação e avisamos o ${a.nome}. Se for aprovado, o estorno de ${dinheiro(p.total)} volta pelo mesmo meio de pagamento.`, espera: 900,
+      extras: { reclamacao: { motivo, em: em() }, tickets: abrirTicket(fresco(), 'reclamacao', motivo, em()) } });
 }
 
-// ---------- Sobre o CortaÊ (plano de negócio) ----------
+// ---------- Sobre o CORTAÊ (plano de negócio) ----------
 function telaSobre() {
   return {
-    topo: topoMini('Sobre o CortaÊ'),
+    topo: topoMini('Sobre o CORTAÊ'),
     html: `
-      <img class="sobre-marca" src="img/marca.jpg" alt="CortaÊ — Escolha. Peça. Receba!">
+      <img class="sobre-marca" src="img/marca.jpg" alt="CORTAÊ — Escolha. Peça. Receba!">
       <div class="cartao sobre">
         <h2 class="subtitulo">O que é</h2>
-        <p>Uma plataforma de delivery de carnes, no modelo do iFood: você escolhe um açougue parceiro de Santos, monta o pedido ou escolhe um kit pronto e recebe em casa. O CortaÊ não tem açougue próprio: reúne os açougues do bairro em um só app e cuida da vitrine, do pagamento, das assinaturas e do atendimento.</p>
+        <p>Uma plataforma de delivery de carnes, no modelo dos aplicativos de delivery de comida: você escolhe um açougue parceiro de Santos, monta o pedido ou escolhe um kit pronto e recebe em casa. O CORTAÊ não tem açougue próprio: reúne os açougues do bairro em um só app e cuida da vitrine, do pagamento, das assinaturas e do atendimento.</p>
       </div>
       <div class="passos-sobre">
         <div><b>1</b><span>Escolha</span><small>açougue, cortes ou kit</small></div>
@@ -876,15 +1034,16 @@ function telaSobre() {
       <div class="cartao sobre">
         <h2 class="subtitulo">Quatro frentes</h2>
         <div class="linha"><span>🥩 Açougues</span><span>Vitrine dos parceiros da cidade, com selo de verificação</span></div>
-        <div class="linha"><span>📦 Kits</span><span>Kits prontos: churrasco, semana e especiais</span></div>
-        <div class="linha"><span>🔄 Assinatura</span><span>Carne ou kits com a frequência que você escolher</span></div>
+        <div class="linha"><span>📦 Kits</span><span>Solteiro, Casal, Premium, Família e Churrasco</span></div>
+        <div class="linha"><span>🔄 Assinatura</span><span>Qualquer kit, mensal ou quinzenal</span></div>
         <div class="linha"><span>🧺 Outros produtos</span><span>Itens que completam o pedido</span></div>
       </div>
       <div class="cartao sobre">
         <h2 class="subtitulo">Por que dá para confiar</h2>
         <ul class="checklist">
           <li>✔︎ Só entra açougue com CNPJ ativo, alvará, licença sanitária e carne de origem inspecionada (SIF, SISP ou SIM) conferidos</li>
-          <li>🧊 Embalagem térmica lacrada e entrega em até ${CONFIG.ENTREGA_MAX_MIN} minutos</li>
+          <li>🧊 Sacola térmica lacrada e entrega em até ${CONFIG.ENTREGA_MAX_MIN} minutos</li>
+          <li>🛵 Entregas feitas por motoboys cadastrados e aprovados pela equipe</li>
           <li>🔒 Pagamento com checagem antifraude</li>
           <li>⭐ Nota de cada açougue visível, dada por quem comprou</li>
           <li>💬 Atendimento no app, com estorno quando algo dá errado</li>
@@ -897,10 +1056,11 @@ function telaSobre() {
         <div class="chips">${EMPRESA.valores.map((v) => `<span class="chip ativo">${esc(v)}</span>`).join('')}</div>
       </div>
       <div class="cartao sobre">
-        <h2 class="subtitulo">Por que "CortaÊ"</h2>
+        <h2 class="subtitulo">Por que "CORTAÊ"</h2>
         <p>"Corta", dos cortes de carne, com "ê", expressão descontraída que passa proximidade, modernidade e brasilidade. O pin de localização no Ê representa a entrega; o vermelho e o amarelo lembram carne, churrasco e apetite.</p>
       </div>
-      <a class="conheca" href="parceiro.html"><span><b>Tem um açougue?</b><small>Seja parceiro do CortaÊ</small></span>${ic('seta')}</a>
+      <a class="conheca" href="parceiro.html"><span><b>Tem um açougue?</b><small>Seja parceiro do CORTAÊ</small></span>${ic('seta')}</a>
+      <a class="conheca" href="motoboy.html"><span><b>🛵 Seja entregador</b><small>Cadastre-se para fazer as entregas do CORTAÊ</small></span>${ic('seta')}</a>
       <p class="aviso-demo">${esc(EMPRESA.razao)} · CNPJ ${esc(EMPRESA.cnpj)} · ${esc(EMPRESA.sede)}<br>Demonstração do TCC: dados fictícios.</p>`,
   };
 }
@@ -921,32 +1081,40 @@ function conta() {
         <div class="opcao"><span>Tema<small>Claro ou escuro</small></span><button class="btn btn-sec" data-tema-btn></button></div>
         <a class="opcao" href="#/pedidos"><span>Meus pedidos<small>${meusPedidos().length} pedido(s)</small></span>${ic('seta')}</a>
         <a class="opcao" href="#/assinatura"><span>Minha assinatura<small>${minhaAssinatura() ? 'Ativa' : 'Nenhuma'}</small></span>${ic('seta')}</a>
-        <a class="opcao" href="#/sobre"><span>Sobre o CortaÊ<small>Como funciona, missão e valores</small></span>${ic('seta')}</a>
+        <a class="opcao" href="#/sobre"><span>Sobre o CORTAÊ<small>Como funciona, missão e valores</small></span>${ic('seta')}</a>
+        <a class="opcao" href="motoboy.html"><span>Seja entregador<small>Cadastro de motoboy parceiro</small></span>${ic('seta')}</a>
       </div>
       <div class="cartao">
         <div class="opcao"><span>Telas da demonstração<small>Abra em outro aparelho ou aba</small></span></div>
         <a class="opcao" href="acougue.html" target="_blank" rel="noopener"><span>🔪 Painel do açougue</span><span>↗</span></a>
         <a class="opcao" href="monitor.html" target="_blank" rel="noopener"><span>📺 Monitor da TV</span><span>↗</span></a>
         <a class="opcao" href="parceiro.html" target="_blank" rel="noopener"><span>🤝 Seja parceiro (cadastro do açougue)</span><span>↗</span></a>
+        <a class="opcao" href="motoboy.html" target="_blank" rel="noopener"><span>🛵 Seja entregador (cadastro do motoboy)</span><span>↗</span></a>
+        <a class="opcao" href="gestao.html" target="_blank" rel="noopener"><span>📊 Painel gerencial (gestão)</span><span>↗</span></a>
         <div class="opcao"><span>Dados<small>${esc(fonte)}</small></span></div>
-        <button class="opcao opcao-perigo" data-acao="zerar"><span>Zerar demonstração<small>Apaga pedidos, assinaturas, estoque e cadastros de todos</small></span>${ic('reiniciar')}</button>
+        <button class="opcao opcao-perigo" data-acao="zerar"><span>Zerar demonstração<small>Apaga pedidos, assinaturas, estoque, cadastros e o histórico de exemplo de todos</small></span>${ic('reiniciar')}</button>
       </div>
-      <p class="aviso-demo">CortaÊ · demonstração do TCC · versão ${CONFIG.RELEASE}</p>`,
+      <p class="aviso-demo">CORTAÊ · demonstração do TCC · versão ${CONFIG.RELEASE}</p>`,
   };
 }
 
 const VIEWS = {
   inicio, acougues: listaAcougues, acougue: telaAcougue, categorias, categoria, busca,
   carrinho: telaCarrinho, pedido: telaPedido, pedidos: telaPedidos, assinatura: telaAssinatura, conta,
-  ajuda: telaAjuda, sobre: telaSobre, churrasco: telaChurrasco,
+  ajuda: telaAjuda, sobre: telaSobre, churrasco: telaChurrasco, familia: telaFamilia,
 };
 
 // ---------- Ações ----------
 function atualizarControle(id) {
   document.querySelectorAll(`[data-ctl="${id}"]`).forEach((el) => { el.innerHTML = controle(id); });
+  const grupo = produto(id)?.grupo;
+  if (grupo) atualizarCompra(grupo);
+}
+function atualizarCompra(grupo) {
+  document.querySelectorAll(`[data-compra="${grupo}"]`).forEach((el) => { el.innerHTML = htmlCompra(grupo); });
 }
 
-async function adicionar(id) {
+async function adicionar(id, n = 1) {
   const p = produto(id);
   if (carrinho.acougue_id && carrinho.acougue_id !== p.acougue && totalItens() > 0) {
     const ok = await confirmar({
@@ -960,11 +1128,24 @@ async function adicionar(id) {
     antigos.forEach(atualizarControle);
   }
   carrinho.acougue_id = p.acougue;
-  carrinho.itens[id] = (carrinho.itens[id] || 0) + 1;
+  carrinho.itens[id] = (carrinho.itens[id] || 0) + n;
   salvarCarrinho();
   atualizarControle(id);
-  if (carrinho.itens[id] === 1) toast(`${p.nome} no carrinho 🛒`, 'ok');
   if (rota().nome === 'carrinho') render();
+  return true;
+}
+
+// "Adicionar compra": põe no carrinho a quantidade escolhida no cartão e volta o seletor para 1.
+async function comprar(grupo) {
+  const p = produtoEscolhido(grupo);
+  const e = escolhaDe(grupo);
+  if (!p || esgotados.has(p.id)) return;
+  const n = e.qtd;
+  if (!(await adicionar(p.id, n))) return;
+  e.qtd = 1;
+  atualizarCompra(grupo);
+  toast(`${n}× ${p.nome}${p.g ? ` (${p.g === 1000 ? '1 kg' : '500 g'})` : ''} no carrinho 🛒`, 'ok');
+  document.querySelectorAll('[data-badge]').forEach((b) => { b.classList.remove('pulo'); void b.offsetWidth; b.classList.add('pulo'); });
 }
 
 function remover(id) {
@@ -1013,7 +1194,7 @@ function notificar(titulo, texto, link) {
   const el = document.createElement(link ? 'a' : 'div');
   el.className = 'push';
   if (link) el.href = link;
-  el.innerHTML = `<img src="img/icone-180.png" alt=""><div><small>CortaÊ · agora</small><b>${esc(titulo)}</b><span>${esc(texto)}</span></div>`;
+  el.innerHTML = `<img src="img/icone-180.png" alt=""><div><small>CORTAÊ · agora</small><b>${esc(titulo)}</b><span>${esc(texto)}</span></div>`;
   el.setAttribute('role', 'status');
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('entra'));
@@ -1033,12 +1214,14 @@ async function finalizar(botao) {
   const a = acougue(carrinho.acougue_id);
   const itens = Object.entries(carrinho.itens).map(([id, qtd]) => {
     const p = produto(id);
-    return { produto_id: id, nome: p.nome, peso: p.peso, icone: p.icone, qtd, preco: p.preco };
+    return { produto_id: id, nome: p.nome, peso: p.kit ? `${p.kg.toLocaleString('pt-BR')} kg · sacola ${p.sacola}` : p.peso, icone: p.icone, qtd, preco: p.preco, kg: p.kg, cat: p.cat };
   });
   const subtotal = round2(itens.reduce((s, i) => s + i.preco * i.qtd, 0));
+  const emb = embalagem(kgCarnes(itens.map((i) => ({ p: produto(i.produto_id), qtd: i.qtd }))));
   const dados = {
     cliente_id: cliente.id, cliente_nome: cliente.nome, endereco, acougue_id: a.id, itens,
-    subtotal, taxa: a.taxa, total: round2(subtotal + a.taxa), pagamento: escolha.pagamento,
+    subtotal, taxa: FRETE, total: round2(subtotal + FRETE + emb.cliente), pagamento: escolha.pagamento,
+    extras: { embalagem: emb },
   };
   const online = escolha.pagamento !== 'dinheiro';
   // Etapa 3 do blueprint: cobrança com checagem de fraude e confirmação por e-mail (tudo encenado).
@@ -1059,8 +1242,8 @@ async function finalizar(botao) {
     // para as três telas mostrarem o mesmo caminho. Se não achar, o pedido segue com a rota fixa do açougue.
     const padrao = chaveEndereco(endereco) === chaveEndereco(CLIENTE_PADRAO.endereco);
     const entrega = padrao ? null : await prepararEntrega(endereco, a.pos, 7000, pontoDoEndereco(endereco));
-    if (entrega) dados.extras = { entrega };
-    else if (!padrao) dados.extras = { entrega: { aproximado: true } };
+    if (entrega) dados.extras.entrega = entrega;
+    else if (!padrao) dados.extras.entrega = { aproximado: true };
     [pedido] = await Promise.all([api.criarPedido(dados), animacao]);
   } catch (e) {
     tela.remove();
@@ -1086,12 +1269,15 @@ async function finalizar(botao) {
 }
 
 async function assinar() {
+  const cupom = escolha.cupomOk && !cupomJaUsado();
   const a = await api.criarAssinatura({
     cliente_id: cliente.id, cliente_nome: cliente.nome, endereco: cliente.endereco,
-    plano_id: escolha.plano, prazo: escolha.prazo, frequencia: escolha.freq, dia_semana: escolha.dia,
-    acougue_id: escolha.acougue, proxima_entrega: proximaEntrega(escolha.dia), extras: {},
+    plano_id: escolha.kit, prazo: 'mensal', frequencia: escolha.freq, dia_semana: escolha.dia,
+    acougue_id: escolha.acougue, proxima_entrega: proximaEntrega(escolha.dia),
+    extras: { meses: 0, pagamento: escolha.pagAssin, valor_entrega: precoAssinatura(escolha.kit, escolha.freq), ...(cupom ? { cupom: CUPOM.codigo } : {}) },
   });
-  escolha.renovarComo = escolha.prazo;
+  escolha.cupom = '';
+  escolha.cupomOk = false;
   await recarregar();
   if (!assinaturas.some((x) => x.id === a.id)) assinaturas.unshift(a);
   toast('Assinatura ativada! 🎉', 'ok');
@@ -1102,7 +1288,7 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-acao]');
   if (!el) return;
   const { acao, id } = el.dataset;
-  if (!pronto && ['finalizar', 'assinar', 'renovar', 'churrasco-carrinho', 'pausar','cancelar-assin', 'zerar', 'conferir', 'avaliar', 'chat-op', 'repetir'].includes(acao)) {
+  if (!pronto && ['finalizar', 'assinar', 'simular-meses', 'churrasco-carrinho', 'familia-carrinho', 'pausar','cancelar-assin', 'zerar', 'conferir', 'avaliar', 'chat-op', 'repetir'].includes(acao)) {
     toast('Carregando… toque de novo em um instante.');
     return;
   }
@@ -1152,7 +1338,18 @@ document.addEventListener('click', async (e) => {
       try { await opcaoChat(p, el.dataset.op); } finally { document.querySelectorAll('#chat-op button').forEach((b) => { b.disabled = false; }); }
       return;
     }
-    case 'add': return adicionar(id);
+    case 'add': {
+      const ok = await adicionar(id);
+      if (ok && rota().nome !== 'carrinho') toast(`${produto(id).nome} no carrinho 🛒`, 'ok'); // sugestão de substituto
+      return;
+    }
+    case 'comprar': return comprar(el.dataset.grupo);
+    case 'bandeja': escolhaDe(el.dataset.grupo).g = Number(el.dataset.g); return atualizarCompra(el.dataset.grupo);
+    case 'sel-mais': case 'sel-menos': {
+      const e2 = escolhaDe(el.dataset.grupo);
+      e2.qtd = Math.max(1, Math.min(20, e2.qtd + (acao === 'sel-mais' ? 1 : -1)));
+      return atualizarCompra(el.dataset.grupo);
+    }
     case 'menos': return remover(id);
     case 'voltar': if (history.length > 1) history.back(); else location.hash = '#/'; return;
     // pushState não dispara hashchange: a tela de busca é montada dentro do toque e o iPhone abre o teclado no foco.
@@ -1162,8 +1359,19 @@ document.addEventListener('click', async (e) => {
       document.querySelectorAll('.pagamento').forEach((b) => b.classList.toggle('ativo', b.dataset.id === id));
       return;
     case 'finalizar': return finalizar(el);
-    case 'plano': escolha.plano = id; return render();
-    case 'prazo': escolha.prazo = id; return render();
+    case 'kit-assin': escolha.kit = id; return render();
+    case 'pag-assin': escolha.pagAssin = id; return render();
+    case 'casa-pessoas': casa.pessoas = Number(el.dataset.n); casa.mais = false; return render();
+    case 'casa-mais': casa.mais = true; return render();
+    case 'casa': {
+      const campo = el.dataset.campo;
+      casa[campo] = Math.max(0, Math.min(30, casa[campo] + Number(el.dataset.d)));
+      return render();
+    }
+    case 'casa-periodo': casa.periodo = id; return render();
+    case 'casa-refeicoes': casa.refeicoes = Number(el.dataset.n); return render();
+    case 'casa-acougue': casa.acougue = id; return render();
+    case 'familia-carrinho': return familiaNoCarrinho(el.dataset.tipo);
     case 'festa': {
       const campo = el.dataset.campo;
       festa[campo] = Math.max(0, Math.min(200, festa[campo] + Number(el.dataset.d)));
@@ -1171,27 +1379,20 @@ document.addEventListener('click', async (e) => {
     }
     case 'festa-acougue': festa.acougue = id; return render();
     case 'churrasco-carrinho': return churrascoNoCarrinho();
-    case 'renovar-como': escolha.renovarComo = id; return render();
-    case 'renovar': {
-      // Renovação simulada: o presente é o do prazo que terminou; o novo período pode ter outro prazo.
+    case 'simular-meses': {
+      // "12 meses de assinatura": na demo, os 12 meses passam na hora e o presente fica pendente para a próxima entrega.
       const a = minhaAssinatura();
       if (!a) { await recarregar(); return render(); }
-      const ganhou = prazo(a.prazo).brinde;
-      const novo = prazo(escolha.renovarComo || a.prazo);
+      const k = kitDe(a);
+      const br = brindeDe(k?.b);
       el.disabled = true;
       try {
         await api.atualizarAssinatura(a.id, {
-          prazo: novo.id,
-          extras: {
-            ...(a.extras || {}),
-            periodo_inicio: new Date(agora()).toISOString(),
-            renovacoes: (a.extras?.renovacoes || 0) + 1,
-            brinde: { nome: ganhou.nome, icone: ganhou.icone, status: 'pendente', em: new Date(agora()).toISOString() },
-          },
+          extras: { ...(a.extras || {}), meses: BRINDE_MESES, brinde: { nome: br.nome, icone: br.icone, status: 'pendente', em: new Date(agora()).toISOString() } },
         });
       } finally { el.disabled = false; }
       await recarregar();
-      notificar(`Renovada! Você ganhou ${ganhou.icone} ${ganhou.nome}`, 'O presente vai junto com a próxima entrega.', '#/assinatura');
+      notificar(`12 meses de assinatura! ${br.icone}`, `Você ganhou ${br.nome}. Vai junto com a próxima entrega.`, '#/assinatura');
       return render();
     }
     case 'freq': escolha.freq = id; return render();
@@ -1242,6 +1443,18 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('.cupom-form');
+  if (!form) return;
+  e.preventDefault();
+  const codigo = document.getElementById('cupom').value.trim().toUpperCase();
+  escolha.cupom = codigo;
+  if (codigo !== CUPOM.codigo) { escolha.cupomOk = false; toast('Cupom não encontrado.', 'erro'); }
+  else if (cupomJaUsado()) { escolha.cupomOk = false; toast('O cupom de boas-vindas é de uso único por CPF, e você já usou.', 'erro'); }
+  else { escolha.cupomOk = true; toast(`Cupom aplicado: ${dinheiro(CUPOM.valor)} na 1ª cobrança`, 'ok'); }
+  render();
+});
+
 document.addEventListener('submit', async (e) => {
   const form = e.target.closest('.chat-envio');
   if (!form) return;
@@ -1252,7 +1465,7 @@ document.addEventListener('submit', async (e) => {
   if (!texto || !p || !pronto) return;
   input.value = '';
   await falar(p, { de: 'cliente', texto },
-    { de: 'cortae', texto: 'Recebemos sua mensagem. Um atendente da equipe CortaÊ responde por aqui em instantes.', espera: 900 });
+    { de: 'cortae', texto: 'Recebemos sua mensagem. Um atendente da equipe CORTAÊ responde por aqui em instantes.', espera: 900 });
 });
 
 // ---------- Dados ao vivo ----------
@@ -1315,7 +1528,7 @@ async function aoMudar(msg) {
     const p = pedidos.find((x) => x.id === r.param);
     if (p) atualizarChat(p);
     else if (msg?.tipo === 'reset') location.hash = '#/';
-  } else if (['acougues', 'acougue', 'categoria', 'carrinho', 'churrasco'].includes(r.nome)) {
+  } else if (['acougues', 'acougue', 'categoria', 'carrinho', 'churrasco', 'familia'].includes(r.nome)) {
     render(); // estoque, notas e novos parceiros
   } else if (r.nome === 'busca') {
     if (mudouEstoque) document.getElementById('q')?.dispatchEvent(new Event('input'));
@@ -1337,7 +1550,7 @@ function boasVindas() {
     el.className = 'boas-vindas';
     el.innerHTML = `
       <form class="caixa">
-        <img src="img/marca.jpg" alt="CortaÊ — Escolha. Peça. Receba!">
+        <img src="img/marca.jpg" alt="CORTAÊ — Escolha. Peça. Receba!">
         <div class="cartao">
           <h2>Bem-vindo(a)! 👋</h2>
           <label class="campo">Como você se chama?<input id="bv-nome" required maxlength="40" placeholder="Seu nome" autocomplete="given-name"></label>
