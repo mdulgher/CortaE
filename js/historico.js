@@ -2,9 +2,9 @@
 // ter o que mostrar no pitch. Feito de propósito com a maioria dos indicadores no verde e um no amarelo
 // (entregas no prazo, ~92%). Sempre igual: não usa sorteio, usa padrões fixos pelo número do pedido.
 // Fica guardado à parte (db.gravarHistorico), sem aparecer no app do cliente, no painel do açougue nem na TV.
-import { ACOUGUES, MOTOBOYS_EXEMPLO, KITS, CORTES, FRETE, embalagem } from './catalogo.js?v=0.5.1';
-import { MOTIVOS } from './regras.js?v=0.5.1';
-import { agora } from './relogio.js?v=0.5.1';
+import { ACOUGUES, MOTOBOYS_EXEMPLO, KITS, CORTES, FRETE, embalagem } from './catalogo.js?v=0.5.2';
+import { MOTIVOS } from './regras.js?v=0.5.2';
+import { agora } from './relogio.js?v=0.5.2';
 
 const NOMES = ['Ana', 'Bruno', 'Carla', 'Daniel', 'Elisa', 'Fábio', 'Gabi', 'Heitor', 'Iara', 'João', 'Larissa', 'Marcelo', 'Nina', 'Otávio', 'Paula', 'Renato', 'Sofia', 'Tiago', 'Vera', 'Yuri'];
 const MOTIVOS_LISTA = Object.values(MOTIVOS);

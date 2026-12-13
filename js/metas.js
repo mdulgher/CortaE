@@ -17,3 +17,4 @@ export function corMeta(meta, valor) {
 }
 
 export const PIN_GESTAO = '2026'; // entrada da demo; no produto real, login com perfil de gestor
+// Versão 0.5.2: arquivo reenviado ao GitHub Pages (a publicação de 13/12, 18h31, saiu vazia).

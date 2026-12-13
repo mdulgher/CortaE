@@ -10,3 +10,4 @@ export function ajustarRelogio(ms) {
   if (Number.isFinite(ms) && Math.abs(ms) < 12 * 3600e3) diferenca = Math.round(ms);
 }
 export const diferencaAtual = () => diferenca;
+// Versão 0.5.2: arquivo reenviado ao GitHub Pages (a publicação de 13/12, 18h31, saiu vazia).

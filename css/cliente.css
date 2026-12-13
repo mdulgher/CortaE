@@ -372,3 +372,4 @@ section { display: grid; gap: 12px; min-width: 0; }
 .grupo-familia > small { color: var(--muted); font-weight: 650; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
 .economia { color: var(--verde, #1f7a4a); font-weight: 650; font-size: .88rem; }
 .convite-assin { border: 1.5px dashed var(--mostarda, #f2b53a); }
+/* Versão 0.5.2: arquivo reenviado ao GitHub Pages (a publicação de 13/12, 18h31, saiu vazia). */

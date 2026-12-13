@@ -1,25 +1,25 @@
 // App do cliente (celular): catálogo, carrinho, pedido, acompanhamento e assinatura.
-import { db, novoId } from './db.js?v=0.5.1';
-import { CONFIG } from './config.js?v=0.5.1';
+import { db, novoId } from './db.js?v=0.5.2';
+import { CONFIG } from './config.js?v=0.5.2';
 import {
   ACOUGUES, CATEGORIAS, PRODUTOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
   EMPRESA, acougue, produto, plano, frequencia, notaAcougue, temperaturaEntrega, substituto,
   precoAssinatura, contaAssinatura, calcularChurrasco, calcularFamilia, FAMILIA, KITS, kit, avulsoDoKit,
   FRETE, embalagem, kgCarnes, planoParceiro, CUPOM, BRINDE_MESES, brindeDe, ARTE_BRINDE, PAGAMENTOS, MOTOBOYS_EXEMPLO,
-} from './catalogo.js?v=0.5.1';
+} from './catalogo.js?v=0.5.2';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, minutosDeEntrega, MOTIVOS, estrelas, htmlAvaliacao,
   abrirTicket,
-} from './regras.js?v=0.5.1';
+} from './regras.js?v=0.5.2';
 import {
   esc, dinheiro, hora, iniciarTema, atualizarBotoesTema, toast, confirmar, vigiarErros, manterTelaAcesa,
-} from './ui.js?v=0.5.1';
-import { htmlTimeline } from './timeline.js?v=0.5.1';
-import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.1';
-import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.1';
-import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.1';
-import { ic, pintarIcones } from './icones.js?v=0.5.1';
-import { agora } from './relogio.js?v=0.5.1';
+} from './ui.js?v=0.5.2';
+import { htmlTimeline } from './timeline.js?v=0.5.2';
+import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.2';
+import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.2';
+import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.2';
+import { ic, pintarIcones } from './icones.js?v=0.5.2';
+import { agora } from './relogio.js?v=0.5.2';
 
 vigiarErros();
 iniciarTema();

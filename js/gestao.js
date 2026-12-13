@@ -1,15 +1,15 @@
 // Painel gerencial de qualidade (script 0.5 da Karla, item 6). Só para a gestão do CORTAÊ: não aparece no app do
 // cliente, no painel do açougue nem na TV. Na demo, entrada por PIN; no produto real, login com perfil de gestor.
 // 5 indicadores com semáforo; as faixas ficam em js/metas.js.
-import { db } from './db.js?v=0.5.1';
-import { CONFIG } from './config.js?v=0.5.1';
-import { ACOUGUES, MOTOBOYS_EXEMPLO, MOTOBOY_RECEBE, acougue } from './catalogo.js?v=0.5.1';
-import { METAS, corMeta, PIN_GESTAO } from './metas.js?v=0.5.1';
-import { ticketAberto, fecharTickets } from './regras.js?v=0.5.1';
-import { gerarHistorico } from './historico.js?v=0.5.1';
-import { esc, dinheiro, hora, tempoDesde, iniciarTema, toast, confirmar, vigiarErros } from './ui.js?v=0.5.1';
-import { ic, pintarIcones } from './icones.js?v=0.5.1';
-import { agora } from './relogio.js?v=0.5.1';
+import { db } from './db.js?v=0.5.2';
+import { CONFIG } from './config.js?v=0.5.2';
+import { ACOUGUES, MOTOBOYS_EXEMPLO, MOTOBOY_RECEBE, acougue } from './catalogo.js?v=0.5.2';
+import { METAS, corMeta, PIN_GESTAO } from './metas.js?v=0.5.2';
+import { ticketAberto, fecharTickets } from './regras.js?v=0.5.2';
+import { gerarHistorico } from './historico.js?v=0.5.2';
+import { esc, dinheiro, hora, tempoDesde, iniciarTema, toast, confirmar, vigiarErros } from './ui.js?v=0.5.2';
+import { ic, pintarIcones } from './icones.js?v=0.5.2';
+import { agora } from './relogio.js?v=0.5.2';
 
 vigiarErros();
 iniciarTema();
