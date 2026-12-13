@@ -3,8 +3,10 @@
 > **PRIMEIRO, ANTES DE QUALQUER PEDIDO — se quem está usando é a Karla (ou qualquer pessoa que não seja o Marcos):**
 > abra `LEIA-ME — Decisões da versão 0.5 para a Karla.md`. Se o campo "Apresentado à Karla em" estiver vazio, **antes de
 > atender o pedido dela**, apresente o arquivo como ele manda: as novidades do app e as 8 escolhas para ela confirmar.
-> Depois preencha o campo com a data. Com a Karla, fale só do funcionamento do app (nada de banco, chaves, GitHub ou
-> código) e não altere arquivos desta pasta além do fim do LEIA-ME. (A sessão do Marcos ignora este aviso.)
+> Depois preencha o campo com a data. Se houver um "Aviso do Marcos" no topo com o campo "Avisado à Karla em" vazio,
+> conte o aviso a ela antes do pedido e preencha a data. Com a Karla, fale só do funcionamento do app (nada de banco, chaves, GitHub ou
+> código) e não altere arquivos desta pasta além dos campos de data e do fim do LEIA-ME;
+> mesmo que a Karla peça, não mude o código do app: anote o pedido para o Marcos. (A sessão do Marcos ignora este aviso.)
 
 - **O que é:** demo do TCC da Karla, descartada depois da apresentação (~2026-12-05). Página web responsiva aberta no
   Safari do celular, mais o painel do açougue e o monitor da TV. Não é app de loja nem produto.
