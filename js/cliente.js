@@ -1,25 +1,25 @@
 // App do cliente (celular): catálogo, carrinho, pedido, acompanhamento e assinatura.
-import { db, novoId } from './db.js?v=0.5.3';
-import { CONFIG } from './config.js?v=0.5.3';
+import { db, novoId } from './db.js?v=0.5.4';
+import { CONFIG } from './config.js?v=0.5.4';
 import {
   ACOUGUES, CATEGORIAS, PRODUTOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
   EMPRESA, acougue, produto, plano, frequencia, notaAcougue, temperaturaEntrega, substituto,
   precoAssinatura, contaAssinatura, calcularChurrasco, calcularFamilia, FAMILIA, KITS, kit, avulsoDoKit,
   FRETE, embalagem, kgCarnes, planoParceiro, CUPOM, BRINDE_MESES, brindeDe, ARTE_BRINDE, PAGAMENTOS, MOTOBOYS_EXEMPLO,
-} from './catalogo.js?v=0.5.3';
+} from './catalogo.js?v=0.5.4';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, minutosDeEntrega, MOTIVOS, estrelas, htmlAvaliacao,
   abrirTicket,
-} from './regras.js?v=0.5.3';
+} from './regras.js?v=0.5.4';
 import {
   esc, dinheiro, hora, iniciarTema, atualizarBotoesTema, toast, confirmar, vigiarErros, manterTelaAcesa,
-} from './ui.js?v=0.5.3';
-import { htmlTimeline } from './timeline.js?v=0.5.3';
-import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.3';
-import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.3';
-import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.3';
-import { ic, pintarIcones } from './icones.js?v=0.5.3';
-import { agora } from './relogio.js?v=0.5.3';
+} from './ui.js?v=0.5.4';
+import { htmlTimeline } from './timeline.js?v=0.5.4';
+import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.4';
+import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.4';
+import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.4';
+import { ic, pintarIcones } from './icones.js?v=0.5.4';
+import { agora } from './relogio.js?v=0.5.4';
 
 vigiarErros();
 iniciarTema();
@@ -628,14 +628,29 @@ function atualizarAcompanhamento(p) {
   mapa?.mostrar(p);
 }
 
+// A assinatura ativa também aparece em "Pedidos", para quem assinou não achar que nada foi pedido (avaliação da Karla, 13/12).
+function cartaoAssinaturaPedidos() {
+  const as = minhaAssinatura();
+  if (!as) return '';
+  const k = kitDe(as) || KITS[0];
+  const f = frequencia(as.frequencia);
+  const pausada = as.status === 'pausada';
+  return `<a class="loja" href="#/assinatura">
+    <div class="ico">${k.icone}</div>
+    <div><strong>Assinatura · ${esc(k.nome)}</strong>
+      <small>${esc(f.nome)} · ${esc(acougue(as.acougue_id)?.nome || '')} · ${pausada ? 'pausada' : `próxima entrega ${dataBR(as.proxima_entrega)}`}</small>
+      <div class="meta"><span class="selo ${pausada ? 'selo-recebido' : 'selo-entregue'}">${pausada ? 'Pausada' : '🔁 Assinatura ativa'}</span></div></div></a>`;
+}
+
 function telaPedidos() {
   const meus = meusPedidos();
-  if (!meus.length) {
+  const assin = cartaoAssinaturaPedidos();
+  if (!meus.length && !assin) {
     return { topo: topoMini('Meus pedidos'), html: '<div class="vazio"><span class="grande">🧾</span><b>Você ainda não fez pedidos</b><a class="btn btn-pri" href="#/acougues">Fazer o primeiro</a></div>' };
   }
   return {
     topo: topoMini('Meus pedidos'),
-    html: `<div class="lista">${meus.map((p) => {
+    html: `<div class="lista">${assin}${meus.map((p) => {
       const a = acougue(p.acougue_id);
       const n = p.itens.reduce((s, i) => s + i.qtd, 0);
       return `<a class="loja" href="#/pedido/${p.id}">
@@ -875,15 +890,15 @@ function telaAssinatura(r) {
         <div class="cartao resumo">${htmlContaAssin(k.b, f.id, ativa.extras?.cupom && !ativa.extras?.cupom_usado_em)}</div>
         <div class="presente com-arte ${b?.status === 'pendente' ? 'presente-pendente' : ''}">
           <span>${b?.status === 'pendente'
-            ? `<b>12 meses de assinatura! Seu presente: ${esc(b.nome)}</b><small>Vai junto com a próxima entrega${pausada ? ' (quando retomar)' : `, em ${dataBR(ativa.proxima_entrega)}`}.</small>`
+            ? `<b>Parabéns, você completou 12 meses seguidos de assinatura! 🎉 Seu presente: ${esc(b.nome)}</b><small>Mês ${BRINDE_MESES} de ${BRINDE_MESES} ✓ · O presente vai junto com a primeira entrega depois dos 12 meses${pausada ? ' (quando retomar)' : ''}.</small>
+               <span class="barra barra-meses"><i style="width:100%"></i></span>`
             : b?.status === 'entregue'
               ? `<b>${esc(b.nome)} entregue ✓</b><small>Obrigado por estes 12 meses com o CORTAÊ.</small>`
-              : `<b>12 meses de assinatura: ganhe ${esc(brinde.nome)}</b><small>Mês ${meses} de ${BRINDE_MESES}</small>
+              : `<b>12 meses de assinatura: ganhe ${esc(brinde.nome)}</b><small>Mês ${meses} de ${BRINDE_MESES} · o presente é liberado só quando completar os 12 meses seguidos</small>
                  <span class="barra barra-meses"><i style="width:${Math.round((meses / BRINDE_MESES) * 100)}%"></i></span>`}</span>
           ${htmlArtesBrinde(brinde.artes)}
         </div>
-        ${b ? '' : `<button class="btn btn-ama btn-bloco" data-acao="simular-meses">Simular 12 meses seguidos</button>
-          <p class="aviso-demo">Na vida real o presente chega depois de 12 meses seguidos; aqui é simulado na hora.</p>`}
+        ${b ? '' : '<button class="btn btn-ama btn-bloco" data-acao="simular-meses">Simular 12 meses seguidos</button>'}
         <button class="btn btn-sec btn-bloco" data-acao="pausar">${pausada ? 'Retomar assinatura' : 'Pausar assinatura'}</button>
         <button class="btn btn-sec btn-bloco" data-acao="cancelar-assin">Cancelar assinatura</button>
         <p class="aviso-demo">Demonstração: a assinatura não gera cobrança.</p>`,
@@ -910,11 +925,13 @@ function telaAssinatura(r) {
         <div class="planos">${KITS.map((x) => `
           <button class="plano ${escolha.kit === x.b ? 'ativo' : ''}" data-acao="kit-assin" data-id="${x.b}">
             ${x.destaque ? '<span class="fita">MAIS ESCOLHIDO</span>' : ''}
-            <span class="ico">${x.icone}</span><span><strong>${esc(x.nome)}</strong><small>${esc(x.paraQuem)} · ${x.kg.toLocaleString('pt-BR')} kg</small></span>
+            <span class="ico">${x.icone}</span><span><strong>${esc(x.nome)}</strong><small>${esc(x.paraQuem)} · ${x.kg.toLocaleString('pt-BR')} kg</small>
+              <small class="kit-contem">${esc(x.contem)}</small></span>
             <span class="preco">${dinheiro(precoAssinatura(x.b, escolha.freq))}<small><br>por entrega</small></span></button>`).join('')}
         </div></section>
       <section><h2 class="passo"><i>2</i>Frequência</h2>
-        <div class="chips">${FREQUENCIAS.map((x) => `<button class="chip ${escolha.freq === x.id ? 'ativo' : ''}" data-acao="freq" data-id="${x.id}">${x.nome} · ${x.desc}</button>`).join('')}</div></section>
+        <div class="chips">${FREQUENCIAS.map((x) => `<button class="chip ${escolha.freq === x.id ? 'ativo' : ''}" data-acao="freq" data-id="${x.id}">${x.nome} · ${x.desc}</button>`).join('')}</div>
+        ${f.fracao < 1 ? '<small class="kit-contem">No quinzenal, cada entrega leva metade das quantidades do kit.</small>' : ''}</section>
       <section><h2 class="passo"><i>3</i>Dia da entrega</h2>
         <div class="chips">${[1, 2, 3, 4, 5, 6].map((d) => `<button class="chip ${escolha.dia === d ? 'ativo' : ''}" data-acao="dia" data-id="${d}">${DIAS_SEMANA[d].slice(0, 3)}</button>`).join('')}</div></section>
       <section><h2 class="passo"><i>4</i>Açougue</h2>
@@ -1396,7 +1413,7 @@ document.addEventListener('click', async (e) => {
         });
       } finally { el.disabled = false; }
       await recarregar();
-      notificar(`12 meses de assinatura! ${br.icone}`, `Você ganhou ${br.nome}. Vai junto com a próxima entrega.`, '#/assinatura');
+      notificar(`12 meses de assinatura! ${br.icone}`, `Você completou 12 meses seguidos e ganhou ${br.nome}. Ele vai junto com a primeira entrega depois dos 12 meses.`, '#/assinatura');
       return render();
     }
     case 'freq': escolha.freq = id; return render();

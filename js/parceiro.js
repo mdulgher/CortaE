@@ -1,11 +1,12 @@
 // "Seja parceiro": cadastro do açougue em 6 etapas (blueprint 4.1 e requisitos 4.2 do plano de negócio).
 // Tudo encenado: nenhum documento é enviado de verdade e os dados de exemplo são fictícios.
-import { db } from './db.js?v=0.5.3';
-import { CORTES, KITS, OUTROS, CATEGORIAS, REQUISITOS, PLANOS_PARCEIRO, ETAPAS_PARCEIRO, TEMPERATURAS, EMPRESA, FRETE, planoParceiro } from './catalogo.js?v=0.5.3';
-import { CONFIG } from './config.js?v=0.5.3';
-import { esc, dinheiro, iniciarTema, toast, vigiarErros } from './ui.js?v=0.5.3';
-import { dataDaqui } from './regras.js?v=0.5.3';
-import { ic, pintarIcones } from './icones.js?v=0.5.3';
+import { db } from './db.js?v=0.5.4';
+import { CORTES, KITS, OUTROS, CATEGORIAS, REQUISITOS, PLANOS_PARCEIRO, ETAPAS_PARCEIRO, TEMPERATURAS, EMPRESA, FRETE, planoParceiro } from './catalogo.js?v=0.5.4';
+import { CONFIG } from './config.js?v=0.5.4';
+import { esc, dinheiro, iniciarTema, toast, vigiarErros } from './ui.js?v=0.5.4';
+import { dataDaqui } from './regras.js?v=0.5.4';
+import { ic, pintarIcones } from './icones.js?v=0.5.4';
+import { htmlEndereco, separarEndereco } from './endereco.js?v=0.5.4';
 
 vigiarErros();
 iniciarTema();
@@ -64,8 +65,7 @@ function etapa1() {
         <label class="campo">Nome do açougue<input name="nome" required maxlength="60" value="${esc(d.nome || '')}"></label>
         <label class="campo">Razão social<input name="razao" required maxlength="80" value="${esc(d.razao || '')}"></label>
         <label class="campo">CNPJ<input name="cnpj" required maxlength="18" inputmode="numeric" placeholder="00.000.000/0000-00" value="${esc(d.cnpj || '')}"></label>
-        <label class="campo">Bairro<input name="bairro" required maxlength="40" value="${esc(d.bairro || '')}"></label>
-        <label class="campo largo">Endereço<input name="endereco" required maxlength="120" value="${esc(d.endereco || '')}"></label>
+        <div class="campo largo">Endereço (digite o CEP ou o nome da rua)${htmlEndereco('cad-endereco', d.endereco || '')}</div>
         <label class="campo largo">Responsável legal<input name="responsavel" required maxlength="60" value="${esc(d.responsavel || '')}"></label>
       </div>
       <p class="dica-painel">Atividade exigida: comércio varejista de carnes (CNAE 4722-9/01). Por enquanto o CORTAÊ atende só Santos.</p>
@@ -282,7 +282,13 @@ document.addEventListener('submit', async (e) => {
   Object.keys(dados).forEach((k) => { dados[k] = String(dados[k]).trim(); });
   if (dados.cnpj.replace(/\D/g, '').length !== 14) { toast('O CNPJ precisa ter 14 números.', 'erro'); return; }
   // Backstage da etapa 1: o CORTAÊ confere se o endereço está na área atendida.
+  // O endereço vem do campo com CEP (o mesmo do app do cliente), que só aceita ruas de Santos; o bairro sai dele.
+  dados.endereco = document.getElementById('cad-endereco').value.trim();
+  const end = separarEndereco(dados.endereco);
+  if (!end.rua) { toast('Digite o CEP ou o nome da rua e escolha o endereço na lista.', 'erro'); return; }
+  if (!end.numero) { toast('Falta o número do endereço.', 'erro'); return; }
   if (!/santos/i.test(dados.endereco)) { toast('Por enquanto o CORTAÊ atende só Santos (SP). Confira o endereço.', 'erro'); return; }
+  dados.bairro = end.bairro || 'Santos';
   const botao = e.target.querySelector('[type=submit]');
   botao.disabled = true;
   try {
@@ -309,7 +315,8 @@ document.addEventListener('click', async (e) => {
   const { acao, id } = el.dataset;
   if (acao === 'exemplo') {
     const f = document.getElementById('form1');
-    Object.entries(EXEMPLO).forEach(([k, v]) => { f.elements[k].value = v; });
+    Object.entries(EXEMPLO).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].value = v; });
+    f.querySelector('[data-end]').outerHTML = htmlEndereco('cad-endereco', EXEMPLO.endereco); // endereço já escolhido
     return;
   }
   if (acao === 'plano') {

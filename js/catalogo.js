@@ -90,30 +90,28 @@ export const BANDEJAS = [{ g: 500, nome: '500 g' }, { g: 1000, nome: '1 kg' }];
 export const KITS = [
   {
     b: 'kit-solteiro', nome: 'Kit Solteiro', paraQuem: '1 a 2 pessoas, uma semana', kg: 2.0, sacola: 'P', preco: 63.9, icone: '🧍',
-    contem: '400 g de patinho moído, contrafilé, peito de frango, bisteca suína e linguiça toscana',
     itens: [['patinho', 0.4], ['contrafile', 0.4], ['peito', 0.4], ['bisteca', 0.4], ['toscana', 0.4]],
   },
   {
     b: 'kit-casal', nome: 'Kit Casal', paraQuem: '2 pessoas, semana e fim de semana', kg: 3.0, sacola: 'M', preco: 109.9, icone: '👫',
-    contem: '500 g de filé mignon, fraldinha, patinho moído, sobrecoxa, pernil suíno e linguiça toscana',
     itens: [['filemignon', 0.5], ['fraldinha', 0.5], ['patinho', 0.5], ['sobrecoxa', 0.5], ['pernil', 0.5], ['toscana', 0.5]],
   },
   {
     b: 'kit-premium', nome: 'Kit Premium', paraQuem: 'Ocasião especial', kg: 2.4, sacola: 'P', preco: 155.9, icone: '✨',
-    contem: '800 g de filé mignon, 600 g de picanha, 600 g de ancho e 400 g de costelinha suína',
     itens: [['filemignon', 0.8], ['picanha', 0.6], ['ancho', 0.6], ['costelinha', 0.4]],
   },
   {
     b: 'kit-familia', nome: 'Kit Família', paraQuem: '4 a 5 pessoas, uma semana', kg: 7.0, sacola: 'G', preco: 208.9, icone: '👨‍👩‍👧',
-    contem: '1 kg de alcatra, acém, patinho moído, sobrecoxa, peito de frango e bisteca suína; 500 g de linguiça toscana e de costelinha suína',
     itens: [['alcatra', 1], ['acem', 1], ['patinho', 1], ['sobrecoxa', 1], ['peito', 1], ['bisteca', 1], ['toscana', 0.5], ['costelinha', 0.5]],
   },
   {
     b: 'kit-churrasco', nome: 'Kit Churrasco', paraQuem: 'até 15 pessoas', kg: 6.1, sacola: 'G', preco: 231.9, icone: '🔥', destaque: true,
-    contem: '800 g de picanha e de maminha; 1 kg de fraldinha, costela bovina, linguiça toscana e sobrecoxa; 500 g de costelinha suína',
     itens: [['picanha', 0.8], ['maminha', 0.8], ['fraldinha', 1], ['costela', 1], ['toscana', 1], ['sobrecoxa', 1], ['costelinha', 0.5]],
   },
 ];
+// "O que vem" de cada kit sai dos próprios itens, com a quantidade de cada carne (pedido da Karla, avaliação de 13/12).
+const pesoTexto = (kg) => (kg < 1 ? `${Math.round(kg * 1000)} g` : `${kg.toLocaleString('pt-BR')} kg`);
+KITS.forEach((k) => { k.contem = k.itens.map(([b, kg]) => `${corte(b).nome} ${pesoTexto(kg)}`).join(' · '); });
 export const kit = (b) => KITS.find((k) => k.b === b);
 // Quanto os cortes do kit custariam avulsos (para mostrar a economia de ~5%).
 export const avulsoDoKit = (k) => Math.round(k.itens.reduce((s, [b, kgs]) => s + corte(b).kg * kgs, 0) * 100) / 100;
