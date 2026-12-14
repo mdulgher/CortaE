@@ -1,25 +1,25 @@
 // App do cliente (celular): catálogo, carrinho, pedido, acompanhamento e assinatura.
-import { db, novoId } from './db.js?v=0.5.4';
-import { CONFIG } from './config.js?v=0.5.4';
+import { db, novoId } from './db.js?v=0.5.5';
+import { CONFIG } from './config.js?v=0.5.5';
 import {
   ACOUGUES, CATEGORIAS, PRODUTOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
   EMPRESA, acougue, produto, plano, frequencia, notaAcougue, temperaturaEntrega, substituto,
   precoAssinatura, contaAssinatura, calcularChurrasco, calcularFamilia, FAMILIA, KITS, kit, avulsoDoKit,
-  FRETE, embalagem, kgCarnes, planoParceiro, CUPOM, BRINDE_MESES, brindeDe, ARTE_BRINDE, PAGAMENTOS, MOTOBOYS_EXEMPLO,
-} from './catalogo.js?v=0.5.4';
+  FRETE, embalagem, kgCarnes, planoParceiro, CUPOM, CUPOM_NA_DEMO, BRINDE_MESES, brindeDe, ARTE_BRINDE, PAGAMENTOS, MOTOBOYS_EXEMPLO,
+} from './catalogo.js?v=0.5.5';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, minutosDeEntrega, MOTIVOS, estrelas, htmlAvaliacao,
   abrirTicket,
-} from './regras.js?v=0.5.4';
+} from './regras.js?v=0.5.5';
 import {
   esc, dinheiro, hora, iniciarTema, atualizarBotoesTema, toast, confirmar, vigiarErros, manterTelaAcesa,
-} from './ui.js?v=0.5.4';
-import { htmlTimeline } from './timeline.js?v=0.5.4';
-import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.4';
-import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.4';
-import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.4';
-import { ic, pintarIcones } from './icones.js?v=0.5.4';
-import { agora } from './relogio.js?v=0.5.4';
+} from './ui.js?v=0.5.5';
+import { htmlTimeline } from './timeline.js?v=0.5.5';
+import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.5';
+import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.5';
+import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.5';
+import { ic, pintarIcones } from './icones.js?v=0.5.5';
+import { agora } from './relogio.js?v=0.5.5';
 
 vigiarErros();
 iniciarTema();
@@ -887,7 +887,7 @@ function telaAssinatura(r) {
           <div class="linha"><span>Pagamento</span><span>${esc(PAGAMENTOS[ativa.extras?.pagamento] || 'Pix')}</span></div>
           <div class="linha"><span>Próxima entrega</span><span>${pausada ? '—' : dataBR(ativa.proxima_entrega)}</span></div>
         </div>
-        <div class="cartao resumo">${htmlContaAssin(k.b, f.id, ativa.extras?.cupom && !ativa.extras?.cupom_usado_em)}</div>
+        <div class="cartao resumo">${htmlContaAssin(k.b, f.id, CUPOM_NA_DEMO && ativa.extras?.cupom && !ativa.extras?.cupom_usado_em)}</div>
         <div class="presente com-arte ${b?.status === 'pendente' ? 'presente-pendente' : ''}">
           <span>${b?.status === 'pendente'
             ? `<b>Parabéns, você completou 12 meses seguidos de assinatura! 🎉 Seu presente: ${esc(b.nome)}</b><small>Mês ${BRINDE_MESES} de ${BRINDE_MESES} ✓ · O presente vai junto com a primeira entrega depois dos 12 meses${pausada ? ' (quando retomar)' : ''}.</small>
@@ -937,16 +937,17 @@ function telaAssinatura(r) {
       <section><h2 class="passo"><i>4</i>Açougue</h2>
         <div class="chips">${ACOUGUES.map((a) => `<button class="chip ${escolha.acougue === a.id ? 'ativo' : ''}" data-acao="assin-acougue" data-id="${a.id}">${a.icone} ${esc(a.nome)}</button>`).join('')}</div></section>
       <section><h2 class="passo"><i>5</i>Pagamento</h2>${htmlPagamentosAssin()}</section>
+      ${CUPOM_NA_DEMO ? `
       <section class="cupom"><h2 class="passo"><i>6</i>Cupom</h2>
         <form class="cupom-form" data-acao-form="cupom">
           <input id="cupom" maxlength="20" placeholder="Ex.: ${CUPOM.codigo}" value="${esc(escolha.cupom)}" autocomplete="off" autocapitalize="characters">
           <button class="btn btn-sec" type="submit">Aplicar</button>
         </form>
         <small class="cupom-ajuda">${escolha.cupomOk ? `✓ ${CUPOM.codigo}: ${dinheiro(CUPOM.valor)} de desconto na 1ª cobrança` : usado ? 'Você já usou o cupom de boas-vindas.' : `${CUPOM.codigo}: ${dinheiro(CUPOM.valor)} na 1ª cobrança da assinatura · uso único por CPF · não vale para compra avulsa`}</small>
-      </section>
+      </section>` : ''}
       <div class="cartao resumo">
         <div><span><b>${esc(k.nome)}</b> · ${esc(f.nome.toLowerCase())}</span><span>${esc(DIAS_SEMANA[escolha.dia])}</span></div>
-        ${htmlContaAssin(k.b, f.id, escolha.cupomOk)}
+        ${htmlContaAssin(k.b, f.id, CUPOM_NA_DEMO && escolha.cupomOk)}
         <div><span>Primeira entrega</span><span>${dataBR(proximaEntrega(escolha.dia))}</span></div>
       </div>
       <button class="btn btn-pri btn-bloco" data-acao="assinar">Assinar ${esc(k.nome)} · ${dinheiro(precoAssinatura(k.b, f.id))} por entrega</button>
@@ -1290,7 +1291,7 @@ async function finalizar(botao) {
 }
 
 async function assinar() {
-  const cupom = escolha.cupomOk && !cupomJaUsado();
+  const cupom = CUPOM_NA_DEMO && escolha.cupomOk && !cupomJaUsado();
   const a = await api.criarAssinatura({
     cliente_id: cliente.id, cliente_nome: cliente.nome, endereco: cliente.endereco,
     plano_id: escolha.kit, prazo: 'mensal', frequencia: escolha.freq, dia_semana: escolha.dia,

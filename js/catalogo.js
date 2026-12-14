@@ -198,6 +198,8 @@ export function contaAssinatura(kitB, freqId) {
 }
 // Cupom de boas-vindas: R$ 10 na 1ª cobrança da assinatura, uso único por CPF, não vale para compra avulsa.
 export const CUPOM = { codigo: 'BEMVINDO10', valor: 10 };
+// Decisão da Karla (14/12/2026): o cupom só existe a partir do 2º ano (plano financeiro), então fica fora da demonstração do pitch.
+export const CUPOM_NA_DEMO = false;
 // "12 meses de assinatura": depois de 12 meses seguidos, o pegador de carne; quem assina o Kit Churrasco ganha também a faca.
 export const BRINDE_MESES = 12;
 // Artes dos brindes: as da pasta "Brindes" do Drive do grupo (Karla, 13/12), reduzidas para o celular.
