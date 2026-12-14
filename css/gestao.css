@@ -16,6 +16,10 @@
 .cont-g { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; }
 .cont-g .cont:empty { display: none; }
 
+.guia-g { background: var(--surface); border: 1px solid var(--linha); border-radius: 18px; padding: 12px 16px; box-shadow: var(--sombra); }
+.guia-g summary { cursor: pointer; font-weight: 700; }
+.guia-g ul { margin: 10px 0 2px; padding-left: 20px; display: grid; gap: 6px; line-height: 1.45; font-size: .92rem; }
+.kpi-g .faixa b { font-weight: 650; }
 .kpis-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 1100px) { .kpis-g { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } }
 .kpi-g {

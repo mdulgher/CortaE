@@ -1,15 +1,15 @@
 // Painel gerencial de qualidade (script 0.5 da Karla, item 6). Só para a gestão do CORTAÊ: não aparece no app do
 // cliente, no painel do açougue nem na TV. Na demo, entrada por PIN; no produto real, login com perfil de gestor.
 // 5 indicadores com semáforo; as faixas ficam em js/metas.js.
-import { db } from './db.js?v=0.5.6';
-import { CONFIG } from './config.js?v=0.5.6';
-import { ACOUGUES, MOTOBOYS_EXEMPLO, MOTOBOY_RECEBE, acougue } from './catalogo.js?v=0.5.6';
-import { METAS, corMeta, PIN_GESTAO } from './metas.js?v=0.5.6';
-import { ticketAberto, fecharTickets } from './regras.js?v=0.5.6';
-import { gerarHistorico } from './historico.js?v=0.5.6';
-import { esc, dinheiro, hora, tempoDesde, iniciarTema, toast, confirmar, vigiarErros } from './ui.js?v=0.5.6';
-import { ic, pintarIcones } from './icones.js?v=0.5.6';
-import { agora } from './relogio.js?v=0.5.6';
+import { db } from './db.js?v=0.5.7';
+import { CONFIG } from './config.js?v=0.5.7';
+import { ACOUGUES, MOTOBOYS_EXEMPLO, MOTOBOY_RECEBE, acougue } from './catalogo.js?v=0.5.7';
+import { METAS, corMeta, PIN_GESTAO } from './metas.js?v=0.5.7';
+import { ticketAberto, fecharTickets } from './regras.js?v=0.5.7';
+import { gerarHistorico } from './historico.js?v=0.5.7';
+import { esc, dinheiro, hora, tempoDesde, iniciarTema, toast, confirmar, vigiarErros } from './ui.js?v=0.5.7';
+import { ic, pintarIcones } from './icones.js?v=0.5.7';
+import { agora } from './relogio.js?v=0.5.7';
 
 vigiarErros();
 iniciarTema();
@@ -74,15 +74,12 @@ function cartoesKpi(v) {
   };
   return METAS.map((m) => {
     const cor = corMeta(m, v[m.id]);
-    const faixa = m.maior
-      ? `verde ≥ ${fmt(m, m.bom)} · amarelo ≥ ${fmt(m, m.atencao)}`
-      : `verde ≤ ${fmt(m, m.bom)} · amarelo ≤ ${fmt(m, m.atencao)}`;
     return `<div class="kpi-g sem-${cor}">
       <span class="farol" aria-hidden="true"><i></i><i></i><i></i></span>
       <small>${esc(m.nome)}</small>
       <strong>${fmt(m, v[m.id])}</strong>
       <span class="det">${esc(detalhe[m.id])}</span>
-      <span class="faixa">${esc(m.formula)}<br>${esc(faixa)}</span>
+      <span class="faixa"><b>${esc(m.meta)}</b><br>${esc(m.alerta)}</span>
       <span class="leitura">${{ verde: 'Na meta', amarelo: 'Pede atenção', vermelho: 'Pede plano de ação', cinza: 'Sem dados no período' }[cor]}</span>
     </div>`;
   }).join('');
@@ -175,6 +172,23 @@ function htmlTickets(lista) {
     </section>`;
 }
 
+// Quadro "Como ler este painel" (pedido da Karla, 0.5.7): explica a tela para quem não é da área.
+function htmlGuia(aberto) {
+  return `
+    <details class="guia-g" id="guia-g"${aberto ? ' open' : ''}>
+      <summary>❓ Como ler este painel</summary>
+      <ul>
+        <li>Cada cartão é um <b>indicador de qualidade</b> do serviço, calculado com os pedidos do <b>período</b> e do <b>açougue</b> escolhidos no topo.</li>
+        <li><b>Semáforo:</b> 🟢 verde = na meta · 🟡 amarelo = pede atenção · 🔴 vermelho = pede um plano de ação · ⚪ cinza = ainda sem pedidos no período.</li>
+        <li><b>Reclamações</b> e <b>Devoluções</b>: quanto <b>menor</b>, melhor. <b>Tickets resolvidos em até 24 h</b>, <b>Entregas no prazo</b> e <b>Nota média</b>: quanto <b>maior</b>, melhor.</li>
+        <li><b>Ticket</b> é um chamado do cliente: abre quando o cliente reclama de um pedido ou toca em "Falar com uma pessoa" no chat.</li>
+        <li><b>"Carregar 30 dias de exemplo"</b> cria pedidos fictícios só para este painel ter o que mostrar na apresentação. Eles não aparecem no app do cliente, no açougue nem na TV, e o botão de recomeçar apaga tudo.</li>
+        <li>Mais abaixo: o motivo mais comum das reclamações, os tickets abertos, os mesmos indicadores por açougue e por entregador e o cadastro dos entregadores.</li>
+        <li>As metas são propostas do CORTAÊ.</li>
+      </ul>
+    </details>`;
+}
+
 function render() {
   if (!api) return;
   const lista = doAcougue(noPeriodo(todos()));
@@ -182,9 +196,11 @@ function render() {
   const nomePeriodo = $periodo.selectedOptions[0].textContent.toLowerCase();
   const ents = entregadores();
   const doPeriodo = noPeriodo(todos());
+  const guiaAberto = document.getElementById('guia-g')?.open; // a tela se redesenha sozinha; o quadro fica como estava
   $corpo.innerHTML = `
+    ${htmlGuia(guiaAberto)}
     <div class="kpis-g">${cartoesKpi(v)}</div>
-    <p class="dica-painel">Período: ${esc(nomePeriodo)} · ${$acougue.value === 'todos' ? 'todos os açougues' : esc(acougue($acougue.value).nome)} · ${lista.length} pedidos${historico.length ? ' (inclui o histórico de exemplo)' : ''}. Verde é a meta, amarelo pede atenção e vermelho pede um plano de ação; as metas são propostas do CORTAÊ.</p>
+    <p class="dica-painel">Período: ${esc(nomePeriodo)} · ${$acougue.value === 'todos' ? 'todos os açougues' : esc(acougue($acougue.value).nome)} · ${lista.length} pedidos${historico.length ? ' (inclui os 30 dias de exemplo)' : ''}. Verde é a meta, amarelo pede atenção e vermelho pede um plano de ação; as metas são propostas do CORTAÊ.</p>
     <div class="duas-g">${htmlMotivos(lista)}${htmlTickets(doAcougue(todos()))}</div>
     ${tabela('Indicadores por açougue', ACOUGUES.map((a) => ({ nome: `${a.icone} ${esc(a.nome)}`, v: indicadores(doPeriodo.filter((p) => p.acougue_id === a.id)) })))}
     ${tabela('Indicadores por entregador', ents.filter((m) => m.status === 'aprovado').map((m) => ({ nome: esc(m.nome), v: indicadores(doAcougue(doPeriodo).filter((p) => p.extras?.motoboy?.id === m.id), 'entrega') })))}
@@ -209,7 +225,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (acao === 'historico') {
       await api.gravarHistorico(gerarHistorico());
-      toast('Histórico de 30 dias carregado', 'ok');
+      toast('30 dias de exemplo carregados', 'ok');
     }
     if (acao === 'zerar') {
       const ok = await confirmar({ titulo: 'Zerar a demonstração?', texto: 'Apaga pedidos, assinaturas, estoque, cadastros de parceiros e de motoboys e o histórico de exemplo, em todos os aparelhos.', ok: 'Zerar tudo', perigo: true });

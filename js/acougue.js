@@ -1,20 +1,20 @@
 // Painel do açougue: recebe o pedido, prepara e despacha. Depois de "saiu", o motoboy anda sozinho.
 // Também: prazo de aceite, reclamações com estorno, estoque, repasse e documentos (blueprints da Karla).
-import { db } from './db.js?v=0.5.6';
+import { db } from './db.js?v=0.5.7';
 import {
   ACOUGUES, STATUS, CATEGORIAS, PRODUTOS, REQUISITOS, TEMPERATURAS, EMPRESA, FRETE, MOTOBOY_RECEBE, PAGAMENTOS,
   acougue, plano, frequencia, planoParceiro, notaAcougue, DIAS_SEMANA, precoAssinatura, produto, MOTOBOYS_EXEMPLO,
-} from './catalogo.js?v=0.5.6';
+} from './catalogo.js?v=0.5.7';
 import {
   esc, dinheiro, hora, tempoDesde, iniciarTema, toast, confirmar, vigiarErros,
   liberarSom, somLiberado, tocarAviso, manterTelaAcesa,
-} from './ui.js?v=0.5.6';
-import { progressoEntrega, segundosRestantes, concluirEntregasVencidas } from './entrega.js?v=0.5.6';
+} from './ui.js?v=0.5.7';
+import { progressoEntrega, segundosRestantes, concluirEntregasVencidas } from './entrega.js?v=0.5.7';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, htmlAvaliacao, dataDaqui, fecharTickets,
-} from './regras.js?v=0.5.6';
-import { ic, pintarIcones } from './icones.js?v=0.5.6';
-import { agora } from './relogio.js?v=0.5.6';
+} from './regras.js?v=0.5.7';
+import { ic, pintarIcones } from './icones.js?v=0.5.7';
+import { agora } from './relogio.js?v=0.5.7';
 
 vigiarErros();
 iniciarTema();

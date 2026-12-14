@@ -1,12 +1,12 @@
 // "Seja parceiro": cadastro do açougue em 6 etapas (blueprint 4.1 e requisitos 4.2 do plano de negócio).
 // Tudo encenado: nenhum documento é enviado de verdade e os dados de exemplo são fictícios.
-import { db } from './db.js?v=0.5.6';
-import { CORTES, KITS, OUTROS, CATEGORIAS, REQUISITOS, PLANOS_PARCEIRO, ETAPAS_PARCEIRO, TEMPERATURAS, EMPRESA, FRETE, planoParceiro } from './catalogo.js?v=0.5.6';
-import { CONFIG } from './config.js?v=0.5.6';
-import { esc, dinheiro, iniciarTema, toast, vigiarErros } from './ui.js?v=0.5.6';
-import { dataDaqui } from './regras.js?v=0.5.6';
-import { ic, pintarIcones } from './icones.js?v=0.5.6';
-import { htmlEndereco, separarEndereco } from './endereco.js?v=0.5.6';
+import { db } from './db.js?v=0.5.7';
+import { CORTES, KITS, OUTROS, CATEGORIAS, REQUISITOS, PLANOS_PARCEIRO, ETAPAS_PARCEIRO, TEMPERATURAS, EMPRESA, FRETE, planoParceiro } from './catalogo.js?v=0.5.7';
+import { CONFIG } from './config.js?v=0.5.7';
+import { esc, dinheiro, iniciarTema, toast, vigiarErros } from './ui.js?v=0.5.7';
+import { dataDaqui } from './regras.js?v=0.5.7';
+import { ic, pintarIcones } from './icones.js?v=0.5.7';
+import { htmlEndereco, separarEndereco } from './endereco.js?v=0.5.7';
 
 vigiarErros();
 iniciarTema();

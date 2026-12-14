@@ -1,25 +1,25 @@
 // App do cliente (celular): catálogo, carrinho, pedido, acompanhamento e assinatura.
-import { db, novoId } from './db.js?v=0.5.6';
-import { CONFIG } from './config.js?v=0.5.6';
+import { db, novoId } from './db.js?v=0.5.7';
+import { CONFIG } from './config.js?v=0.5.7';
 import {
   ACOUGUES, CATEGORIAS, PRODUTOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
   EMPRESA, acougue, produto, plano, frequencia, notaAcougue, temperaturaEntrega, substituto,
   precoAssinatura, contaAssinatura, calcularChurrasco, calcularFamilia, FAMILIA, KITS, kit, avulsoDoKit,
   FRETE, embalagem, kgCarnes, planoParceiro, CUPOM, CUPOM_NA_DEMO, BRINDE_MESES, brindeDe, ARTE_BRINDE, PAGAMENTOS, MOTOBOYS_EXEMPLO,
-} from './catalogo.js?v=0.5.6';
+} from './catalogo.js?v=0.5.7';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, minutosDeEntrega, MOTIVOS, estrelas, htmlAvaliacao,
   abrirTicket,
-} from './regras.js?v=0.5.6';
+} from './regras.js?v=0.5.7';
 import {
   esc, dinheiro, hora, iniciarTema, atualizarBotoesTema, toast, confirmar, vigiarErros, manterTelaAcesa,
-} from './ui.js?v=0.5.6';
-import { htmlTimeline } from './timeline.js?v=0.5.6';
-import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.6';
-import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.6';
-import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.6';
-import { ic, pintarIcones } from './icones.js?v=0.5.6';
-import { agora } from './relogio.js?v=0.5.6';
+} from './ui.js?v=0.5.7';
+import { htmlTimeline } from './timeline.js?v=0.5.7';
+import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.7';
+import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.7';
+import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.7';
+import { ic, pintarIcones } from './icones.js?v=0.5.7';
+import { agora } from './relogio.js?v=0.5.7';
 
 vigiarErros();
 iniciarTema();

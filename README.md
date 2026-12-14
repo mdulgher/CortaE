@@ -38,7 +38,7 @@ e dia, sem cobrança).
   moto, repasse, disponibilidade, treinamento e termo (LGPD) e validação. A gestão aprova, pede ajuste ou recusa.
 - **Painel gerencial** (`gestao.html`): reclamações, devoluções, tickets em até 24 h, entregas no prazo (45 min) e
   nota média, com semáforo (faixas em `js/metas.js`), filtros por período e açougue, tabelas por açougue e por
-  entregador e tickets abertos. "Carregar histórico de exemplo" grava 30 dias fictícios (tabela `historico_demo`),
+  entregador e tickets abertos. "Carregar 30 dias de exemplo" grava 30 dias fictícios (tabela `historico_demo`),
   que não aparecem nas outras telas. Os tickets abrem quando o cliente reclama ou pede para falar com uma pessoa.
 - Pontos que o script deixou em aberto ou que precisaram de uma escolha estão na nota do projeto no cofre, para
   avisar o grupo.
