@@ -1,6 +1,17 @@
 /* Painel gerencial de qualidade (gestao.html), versão 0.5.0 */
-.gestao { padding: 18px 24px 32px; display: grid; gap: 18px; max-width: 1400px; margin: 0 auto; }
-@media (max-width: 700px) { .gestao { padding: 12px; } }
+.gestao { padding: 18px 24px 88px; display: grid; gap: 18px; max-width: 1400px; margin: 0 auto; }
+@media (max-width: 700px) { .gestao { padding: 12px 12px 88px; } }
+.marca-gestao { flex-wrap: nowrap; }
+.marca-gestao h1 { flex: 1; min-width: 0; }
+.btn-home-topo { margin-left: auto; flex-shrink: 0; white-space: nowrap; padding: 8px 14px; font-size: .92rem; }
+.home-fixo-g {
+  position: fixed; right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 40;
+  display: inline-flex; align-items: center; gap: 6px; padding: 11px 16px; border-radius: 999px;
+  background: var(--vinho); color: #fff; font-weight: 700; font-size: .95rem; text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .22); transition: transform .15s, filter .15s;
+}
+.home-fixo-g:hover { filter: brightness(1.08); }
+.home-fixo-g:active { transform: scale(.96); }
 .filtros-g { display: flex; gap: 8px; flex-wrap: wrap; }
 .cont-g { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; }
 .cont-g .cont:empty { display: none; }

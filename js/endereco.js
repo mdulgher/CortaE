@@ -6,7 +6,7 @@
 // O endereço pronto fica num <input type="hidden" id="..."> dentro do componente: quem já lia o valor do campo
 // antigo (#endereco, #c-end, #bv-end) continua lendo do mesmo jeito. O componente se liga sozinho, por eventos
 // no documento, então sobrevive quando a tela é redesenhada.
-import { localizarEndereco, chaveEndereco } from './rotas.js?v=0.5.2';
+import { localizarEndereco, chaveEndereco } from './rotas.js?v=0.5.3';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AREA = { oeste: -46.42, leste: -46.27, norte: -23.90, sul: -24.02 };
