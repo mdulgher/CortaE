@@ -1,8 +1,8 @@
 // Simulação da entrega: o motoboy percorre a rota do açougue até o cliente em CONFIG.ENTREGA_SEGUNDOS.
 // Qualquer tela aberta (cliente, açougue ou TV) marca "entregue" quando o tempo acaba.
-import { CONFIG } from './config.js?v=0.5.7';
-import { ACOUGUES, CLIENTE_PADRAO, acougue } from './catalogo.js?v=0.5.7';
-import { agora } from './relogio.js?v=0.5.7';
+import { CONFIG } from './config.js?v=0.5.8';
+import { ACOUGUES, CLIENTE_PADRAO, acougue } from './catalogo.js?v=0.5.8';
+import { agora } from './relogio.js?v=0.5.8';
 
 export function progressoEntrega(p) {
   if (p.status === 'entregue') return 1;

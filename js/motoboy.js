@@ -1,10 +1,10 @@
 // "Seja entregador": cadastro do motoboy em 7 etapas (script 0.5 da Karla, item 5).
 // Tudo encenado: nenhum documento é enviado de verdade e o "Preencher com exemplo" usa dados fictícios
 // (nunca CPF, CNH ou placa reais). A aprovação é feita pela equipe no painel gerencial (gestao.html).
-import { db } from './db.js?v=0.5.7';
-import { EMPRESA, MOTOBOY_RECEBE, FRETE } from './catalogo.js?v=0.5.7';
-import { esc, dinheiro, iniciarTema, toast, vigiarErros } from './ui.js?v=0.5.7';
-import { ic, pintarIcones } from './icones.js?v=0.5.7';
+import { db } from './db.js?v=0.5.8';
+import { EMPRESA, MOTOBOY_RECEBE, FRETE } from './catalogo.js?v=0.5.8';
+import { esc, dinheiro, iniciarTema, toast, vigiarErros } from './ui.js?v=0.5.8';
+import { ic, pintarIcones } from './icones.js?v=0.5.8';
 
 vigiarErros();
 iniciarTema();

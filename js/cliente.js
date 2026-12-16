@@ -1,25 +1,25 @@
 // App do cliente (celular): catálogo, carrinho, pedido, acompanhamento e assinatura.
-import { db, novoId } from './db.js?v=0.5.7';
-import { CONFIG } from './config.js?v=0.5.7';
+import { db, novoId } from './db.js?v=0.5.8';
+import { CONFIG } from './config.js?v=0.5.8';
 import {
   ACOUGUES, CATEGORIAS, PRODUTOS, FREQUENCIAS, DIAS_SEMANA, STATUS, ETAPAS, CLIENTE_PADRAO,
   EMPRESA, acougue, produto, plano, frequencia, notaAcougue, temperaturaEntrega, substituto,
   precoAssinatura, contaAssinatura, calcularChurrasco, calcularFamilia, FAMILIA, KITS, kit, avulsoDoKit,
   FRETE, embalagem, kgCarnes, planoParceiro, CUPOM, CUPOM_NA_DEMO, BRINDE_MESES, brindeDe, ARTE_BRINDE, PAGAMENTOS, MOTOBOYS_EXEMPLO,
-} from './catalogo.js?v=0.5.7';
+} from './catalogo.js?v=0.5.8';
 import {
   segundosParaAceite, aceiteAtrasado, mmss, estornoDe, minutosDeEntrega, MOTIVOS, estrelas, htmlAvaliacao,
   abrirTicket,
-} from './regras.js?v=0.5.7';
+} from './regras.js?v=0.5.8';
 import {
   esc, dinheiro, hora, iniciarTema, atualizarBotoesTema, toast, confirmar, vigiarErros, manterTelaAcesa,
-} from './ui.js?v=0.5.7';
-import { htmlTimeline } from './timeline.js?v=0.5.7';
-import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.7';
-import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.7';
-import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.7';
-import { ic, pintarIcones } from './icones.js?v=0.5.7';
-import { agora } from './relogio.js?v=0.5.7';
+} from './ui.js?v=0.5.8';
+import { htmlTimeline } from './timeline.js?v=0.5.8';
+import { MapaEntrega, segundosRestantes, progressoEntrega, concluirEntregasVencidas, kmDoPedido, textoKm } from './entrega.js?v=0.5.8';
+import { prepararEntrega, chaveEndereco } from './rotas.js?v=0.5.8';
+import { htmlEndereco, pontoDoEndereco } from './endereco.js?v=0.5.8';
+import { ic, pintarIcones } from './icones.js?v=0.5.8';
+import { agora } from './relogio.js?v=0.5.8';
 
 vigiarErros();
 iniciarTema();
@@ -266,7 +266,8 @@ function cartaoRecompra() {
 const slotAtivo = () => { const ativo = pedidoAtivo(); return ativo ? cartaoPedidoAtivo(ativo) : cartaoRecompra(); };
 
 function inicio() {
-  const destaques = PRODUTOS.filter((p) => p.destaque);
+  // "Mais pedidos": cada destaque uma vez só (os 3 açougues vendem o mesmo pelo mesmo preço); vale a 1ª ocorrência, a do Açougue Prime.
+  const destaques = PRODUTOS.filter((p) => p.destaque).filter((p, i, l) => l.findIndex((x) => x.nome === p.nome) === i);
   return {
     topo: topoGrande(),
     html: `
@@ -410,6 +411,16 @@ function categorias() {
 
 function categoria(r) {
   const c = CATEGORIAS.find((x) => x.id === r.param) || CATEGORIAS[0];
+  // Kits: cada kit aparece uma vez só (pedido da Karla, 16/12). Os botões trocam o açougue; começa pelo Açougue Prime.
+  if (c.id === 'kits') {
+    const loja = ACOUGUES.find((x) => x.id === r.query.get('loja')) || ACOUGUES[0];
+    const chip = (a) => `<a class="chip ${loja.id === a.id ? 'ativo' : ''}" href="#/categoria/kits?loja=${a.id}" style="text-decoration:none">${a.icone} ${esc(a.nome)}</a>`;
+    return {
+      topo: topoMini(c.nome),
+      html: `<div class="chips chips-rolar">${ACOUGUES.map(chip).join('')}</div>
+        <div class="lista">${porGrupo(PRODUTOS.filter((p) => p.cat === 'kits' && p.acougue === loja.id)).map((p) => cartaoProduto(p, true)).join('')}</div>`,
+    };
+  }
   const prods = PRODUTOS.filter((p) => p.cat === c.id);
   return {
     topo: topoMini(c.nome),
@@ -421,7 +432,9 @@ function resultadosBusca(q) {
   const termo = normal(q.trim());
   if (!termo) return '<div class="vazio"><span class="grande">🔍</span>Digite um corte, kit ou açougue.</div>';
   // Plano Destaque: o açougue vem no topo da busca, marcado como patrocinado.
+  // Kit aparece uma vez só na busca (o do açougue que vem primeiro nos resultados); os cortes seguem um por açougue.
   const achados = porGrupo(PRODUTOS.filter((p) => normal(`${p.nome} ${p.peso} ${p.contem || ''} ${acougue(p.acougue).nome} ${p.cat}`).includes(termo)))
+    .filter((p, i, l) => !p.kit || l.findIndex((x) => x.kit === p.kit) === i)
     .sort((a, b) => Number(patrocinado(b)) - Number(patrocinado(a)));
   if (!achados.length) return '<div class="vazio"><span class="grande">🤷</span>Nada encontrado.</div>';
   return `<div class="lista">${achados.map((p) => cartaoProduto(p, true, true)).join('')}</div>`;
